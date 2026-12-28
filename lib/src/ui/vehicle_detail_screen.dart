@@ -30,7 +30,9 @@ import 'home_controls.dart';
 import 'offline_access.dart';
 import 'offline_note.dart';
 import 'ui_providers.dart';
+import 'drive_log_providers.dart';
 import 'ui_utils.dart';
+import 'vehicle_extras.dart';
 import 'vehicle_info.dart';
 
 /// Aracım ekranı. Şarjdayken özet 60 sn'de bir yenilenir ve her özet şarj
@@ -52,6 +54,7 @@ class _VehicleDetailBody extends ConsumerWidget {
     ref.invalidate(otaStatusProvider);
     ref.invalidate(climateStatusProvider);
     ref.invalidate(currentRouteProvider);
+    ref.invalidate(driveInsightsProvider);
     try {
       await ref.read(vehicleSummaryProvider.future);
     } catch (_) {
@@ -128,17 +131,28 @@ class _VehicleDetailBody extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    if (shown?.odometer case final o?) _Odometer(value: o),
-                    if (phase == ChargePhase.none &&
-                        (s != null || !summaryAsync.hasError))
-                      Flexible(
-                        child: _MetaLine(
-                          summary: s,
-                          loading: summaryAsync.isLoading,
-                        ),
-                      ),
+                    if (shown?.odometer case final o?)
+                      _Odometer(value: o)
+                    else
+                      const SizedBox.shrink(),
+                    Text(
+                      '12V akü ${fmtPercent(shown?.lowVoltagePercent)}',
+                      key: const Key('low_voltage'),
+                      style: t.rowTitle,
+                    ),
                   ],
                 ),
+                if (phase == ChargePhase.none &&
+                    (s != null || !summaryAsync.hasError)) ...[
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _MetaLine(
+                      summary: s,
+                      loading: summaryAsync.isLoading,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -194,6 +208,8 @@ class _VehicleDetailBody extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        VehicleExtrasCard(summary: shown),
         if (route?.hasRoute ?? false) ...[
           const SizedBox(height: 12),
           InfoTile(
@@ -333,7 +349,11 @@ class _EnergyRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text.rich(
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomLeft,
+            child: Text.rich(
           TextSpan(
             children: [
               if (soc == null)
@@ -348,6 +368,11 @@ class _EnergyRow extends StatelessWidget {
                   ),
                 ),
               if (soc != null) TextSpan(text: '%', style: t.bigPercentUnit),
+              if (summary?.batteryEnergyKwh case final kwh?)
+                TextSpan(
+                  text: '  ${fmtNum(kwh, digits: 1)} kWh',
+                  style: t.rangeUnit,
+                ),
               if (charging)
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
@@ -363,6 +388,8 @@ class _EnergyRow extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ),
           ),
         ),
         Column(

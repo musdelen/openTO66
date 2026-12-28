@@ -1,4 +1,4 @@
-/// Uzaktan iklim: durum, aç/kapat ve hedef sıcaklık komutu.
+/// İklim: durum, iç/dış sıcaklık ve iç mekân görseli (yalnızca gösterim).
 ///
 /// Durum ve komut mantığı ana ekranla ortaktır (bkz. climate_control.dart).
 library;
@@ -8,15 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../cloud/models.dart';
-import '../core/app_config.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/glass_circle_button.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/note_card.dart';
-import '../widgets/primary_button.dart';
 import '../widgets/status_chip.dart';
-import '../widgets/temp_dial.dart';
 import 'climate_control.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
@@ -31,7 +27,6 @@ class ClimateScreen extends ConsumerWidget {
     final status = statusAsync.valueOrNull;
     final summary = ref.watch(vehicleSummaryProvider).valueOrNull;
     final c = ref.watch(climateControlProvider);
-    final ctrl = ref.read(climateControlProvider.notifier);
 
     Widget chip;
     if (statusAsync.isLoading && status == null) {
@@ -66,24 +61,9 @@ class ClimateScreen extends ConsumerWidget {
     }
 
     return ScreenScaffold(
-      title: 'Uzaktan iklim',
+      title: 'İklim',
       navTrailing: RefreshNavButton(
         onPressed: () => ref.invalidate(climateStatusProvider),
-      ),
-      bottom: Padding(
-        padding: EdgeInsets.fromLTRB(
-          18,
-          8,
-          18,
-          12 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: PrimaryButton(
-          key: const Key('climate_send_button'),
-          label: c.on ? 'Klimayı kapat' : 'Klimayı aç',
-          icon: c.on ? CupertinoIcons.power : CupertinoIcons.wind,
-          loading: c.sending,
-          onPressed: c.sending ? null : ctrl.toggle,
-        ),
       ),
       children: [
         Padding(
@@ -104,55 +84,52 @@ class ClimateScreen extends ConsumerWidget {
             ),
           ),
 
-        // --- Kadran + ± ---
-        Padding(
-          padding: const EdgeInsets.only(top: 28),
-          child: SizedBox(
-            height: 296,
+        // --- İç mekân görseli ve sıcaklık ---
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: AspectRatio(
+            aspectRatio: 934 / 466,
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: TempDial(
-                    key: const Key('climate_temp_slider'),
-                    value: c.target,
-                    min: RouteShareConfig.minTempC,
-                    max: RouteShareConfig.maxTempC,
-                    onChanged: ctrl.setTarget,
-                  ),
-                ),
+                Image.asset('assets/cars/ic_mekan.jpg', fit: BoxFit.cover),
                 Positioned(
-                  left: 6,
-                  right: 6,
-                  top: 238,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GlassCircleButton(
-                        key: const Key('climate_temp_minus'),
-                        icon: CupertinoIcons.minus,
-                        size: 58,
-                        semanticLabel: 'Sıcaklığı azalt',
-                        onPressed: c.target > RouteShareConfig.minTempC
-                            ? () => ctrl.nudge(-1)
-                            : null,
+                  left: 12,
+                  bottom: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xB3000000),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      summary?.insideTemp == null
+                          ? 'İç —'
+                          : 'İç ${fmtNum(summary!.insideTemp!.value)}°',
+                      style: t.inOutValue.copyWith(
+                        color: const Color(0xFFFFFFFF),
                       ),
-                      GlassCircleButton(
-                        key: const Key('climate_temp_plus'),
-                        icon: CupertinoIcons.plus,
-                        size: 58,
-                        semanticLabel: 'Sıcaklığı artır',
-                        onPressed: c.target < RouteShareConfig.maxTempC
-                            ? () => ctrl.nudge(1)
-                            : null,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ),
+        if (status?.temperatureC case final target?) ...[
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              'Ayarlı sıcaklık: ${fmtNum(target)}°C',
+              style: t.rowTitle,
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
 
         // --- İç / Dış ---
         const SizedBox(height: 8),
@@ -185,13 +162,6 @@ class ClimateScreen extends ConsumerWidget {
           ),
         ),
 
-        const SizedBox(height: 12),
-        NoteCard(
-          iconColor: t.blue,
-          text: c.on
-              ? 'Sıcaklığı değiştirdiğinizde kendiliğinden uygulanır.'
-              : 'Klimanın çalışmaya başlaması birkaç dakika sürebilir.',
-        ),
       ],
     );
   }
