@@ -54,6 +54,9 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
   /// Kilitlenip açılınca iki kez yanıp sönme; 1 → bitti.
   late final _flash = _controller(1100)..value = 1;
   late final _flow = _controller(1900);
+
+  /// Sahneye giriş: araç kayarak gelir, farlar iki kez yanar; 1 → bitti.
+  late final _enter = _controller(1800)..value = 1;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
@@ -61,10 +64,15 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     _light,
     _flash,
     _flow,
+    _enter,
   ]);
 
   bool _reduce = false;
   bool _started = false;
+
+  /// Fotoğrafı olan tek seçim: gri SUV. Diğerleri çizimle gösterilir.
+  bool get _hasPhoto =>
+      widget.model == CarModel.suv && widget.color.id == 'gri';
 
   AnimationController _controller(int ms) => AnimationController(
     vsync: this,
@@ -85,6 +93,11 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     super.didChangeDependencies();
     _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     _sync(animate: _started && !_reduce);
+    if (_reduce) {
+      _enter.value = 1;
+    } else if (!_started && _hasPhoto) {
+      _enter.forward(from: 0);
+    }
     _started = true;
   }
 
@@ -94,6 +107,12 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     final locked = widget.pose.locked;
     if (!_reduce && locked != null && locked != oldWidget.pose.locked) {
       _flash.forward(from: 0);
+    }
+    if (!_reduce &&
+        _hasPhoto &&
+        (oldWidget.color.id != widget.color.id ||
+            oldWidget.model != widget.model)) {
+      _enter.forward(from: 0);
     }
     _sync(animate: !_reduce);
   }
@@ -122,7 +141,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    for (final c in [_doors, _trunk, _charge, _light, _flash, _flow]) {
+    for (final c in [_doors, _trunk, _charge, _light, _flash, _flow, _enter]) {
       c.dispose();
     }
     super.dispose();
@@ -134,6 +153,42 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     if (widget.pose.doorsOpen) 'kilit açık',
     if (widget.charging) 'şarj oluyor',
   ].join(', ');
+
+  Widget _photo(double w, double h, double light, Color accent) {
+    final v = _enter.value;
+    final drive = Curves.easeOutCubic.transform((v / 0.65).clamp(0.0, 1.0));
+    final fade = (v / 0.25).clamp(0.0, 1.0);
+    final blink = v > 0.65 && v < 1
+        ? math.pow(math.sin((v - 0.65) / 0.35 * 2 * math.pi), 2).toDouble()
+        : 0.0;
+    final charge = _charge.value *
+        (widget.charging && !_reduce
+            ? 0.6 + 0.4 * math.sin(_flow.value * 2 * math.pi)
+            : 1.0);
+    return Opacity(
+      key: const Key('car_stage_canvas'),
+      opacity: fade,
+      child: Transform.translate(
+        offset: Offset(-(1 - drive) * w * 0.7, 0),
+        child: Transform.scale(
+          scale: 0.8 + 0.2 * drive,
+          alignment: Alignment.bottomCenter,
+          child: CustomPaint(
+            size: Size(w, h),
+            painter: _GlowPainter(charge: charge, accent: accent),
+            foregroundPainter: _GlowPainter(light: math.max(blink, light)),
+            child: Image.asset(
+              carAssetPath(widget.model, widget.color),
+              width: w,
+              height: h,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +220,9 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                             .pow(math.sin(_flash.value * 2 * math.pi), 2)
                             .toDouble()
                       : 0.0;
+                  if (_hasPhoto) {
+                    return _photo(w, h, math.max(flash, _light.value), t.green);
+                  }
                   return CustomPaint(
                     key: const Key('car_stage_canvas'),
                     size: Size(w, h),
@@ -189,4 +247,53 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
       },
     );
   }
+}
+
+/// Fotoğrafın farlarındaki parıltı ve şarjdayken alttaki yeşil ışık.
+class _GlowPainter extends CustomPainter {
+  const _GlowPainter({this.light = 0, this.charge = 0, this.accent});
+
+  final double light;
+  final double charge;
+  final Color? accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void glow(Offset center, double rx, double ry, Color color) {
+      final rect = Rect.fromCircle(center: Offset.zero, radius: rx);
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(1, ry / rx); // Daireyi elipse bastır.
+      canvas.drawCircle(
+        Offset.zero,
+        rx,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [color, color.withValues(alpha: 0)],
+          ).createShader(rect),
+      );
+      canvas.restore();
+    }
+
+    Offset at(double x, double y) => Offset(size.width * x, size.height * y);
+    final w = size.width;
+
+    if (charge > 0 && accent != null) {
+      glow(
+        at(0.5, 0.86),
+        w * 0.48,
+        w * 0.09,
+        accent!.withValues(alpha: 0.55 * charge.clamp(0.0, 1.0)),
+      );
+    }
+    if (light > 0) {
+      final c = const Color(0xFFE8F6FF).withValues(alpha: 0.95 * light);
+      glow(at(0.557, 0.474), w * 0.10, w * 0.045, c);
+      glow(at(0.900, 0.453), w * 0.055, w * 0.035, c);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlowPainter old) =>
+      old.light != light || old.charge != charge || old.accent != accent;
 }
