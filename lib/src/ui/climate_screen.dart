@@ -8,12 +8,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../cloud/models.dart';
+import '../core/app_config.dart';
 import '../theme/app_theme.dart';
-import '../widgets/glass_card.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/note_card.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/temp_dial.dart';
 import 'climate_control.dart';
+import 'trip_cards.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
 
@@ -89,105 +91,74 @@ class ClimateScreen extends ConsumerWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: AspectRatio(
-            aspectRatio: 934 / 466,
+            aspectRatio: 994 / 553,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 Image.asset('assets/cars/ic_mekan.jpg', fit: BoxFit.cover),
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xB3000000),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      summary?.insideTemp == null
-                          ? 'İç —'
-                          : 'İç ${fmtNum(summary!.insideTemp!.value)}°',
-                      style: t.inOutValue.copyWith(
-                        color: const Color(0xFFFFFFFF),
+                // Yarı saydam sıcaklık kadranı (yalnızca gösterim).
+                Center(
+                  child: DefaultTextStyle.merge(
+                    style: const TextStyle(shadows: _shadows),
+                    child: Theme(
+                      data: AppTheme.dark(),
+                      child: TempDial(
+                        key: const Key('climate_temp_slider'),
+                        size: 172,
+                        value: status?.temperatureC ?? c.target,
+                        min: RouteShareConfig.minTempC,
+                        max: RouteShareConfig.maxTempC,
+                        label: 'Hedef',
+                        onChanged: null,
                       ),
                     ),
                   ),
+                ),
+                Positioned(
+                  left: 10,
+                  bottom: 8,
+                  child: _Temp(label: 'Kabin', temp: summary?.insideTemp),
+                ),
+                Positioned(
+                  right: 10,
+                  bottom: 8,
+                  child: _Temp(label: 'Dış', temp: summary?.outsideTemp),
                 ),
               ],
             ),
           ),
         ),
-        if (status?.temperatureC case final target?) ...[
-          const SizedBox(height: 12),
-          Center(
-            child: Text(
-              'Ayarlı sıcaklık: ${fmtNum(target)}°C',
-              style: t.rowTitle,
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-
-        // --- İç / Dış ---
-        const SizedBox(height: 8),
-        GlassCard(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              _InOut(label: 'İç', temp: summary?.insideTemp),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(3),
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF5AC8FA),
-                          Color(0xFF34C759),
-                          Color(0xFFFF9500),
-                        ],
-                        stops: [0, .45, 1],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              _InOut(label: 'Dış', temp: summary?.outsideTemp, end: true),
-            ],
-          ),
-        ),
-
       ],
     );
   }
 }
 
-class _InOut extends StatelessWidget {
-  const _InOut({required this.label, required this.temp, this.end = false});
+const _shadows = [Shadow(color: Color(0xE6000000), blurRadius: 6)];
+
+/// Resmin üzerindeki zeminsiz sıcaklık yazısı.
+class _Temp extends StatelessWidget {
+  const _Temp({required this.label, required this.temp});
 
   final String label;
   final UnitValue? temp;
-  final bool end;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Column(
-      crossAxisAlignment: end
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          temp == null ? '—' : '${fmtNum(temp!.value)}°',
-          style: t.inOutValue,
-        ),
-        Text(label, style: t.statLabel),
-      ],
+    final v = temp;
+    var color = const Color(0xFFFFFFFF);
+    var text = '$label —';
+    if (v != null) {
+      final fahrenheit = v.unit.contains('F');
+      color = tempColor(fahrenheit ? (v.value - 32) * 5 / 9 : v.value);
+      text = '$label ${fmtNum(v.value)}°${fahrenheit ? 'F' : 'C'}';
+    }
+    return Text(
+      text,
+      style: context.tokens.rowTitle.copyWith(
+        fontSize: 18,
+        color: color,
+        shadows: _shadows,
+      ),
     );
   }
 }

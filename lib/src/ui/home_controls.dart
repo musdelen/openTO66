@@ -232,38 +232,6 @@ class ControlPanel extends ConsumerWidget {
               ),
             ),
           ],
-          // Bütün kapı, bagaj ve bağlantı kontrollerinin olduğu ekran.
-          Center(
-            child: Semantics(
-              button: true,
-              child: GestureDetector(
-                key: const Key('control_all'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.push(AppRoutes.smartAccess),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 9, 24, 9),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Tüm kontroller',
-                        style: t.rowSub.copyWith(
-                          color: t.blue,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        CupertinoIcons.chevron_right,
-                        size: 11,
-                        color: t.blue,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );

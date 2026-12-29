@@ -23,16 +23,16 @@ import '../widgets/note_card.dart';
 import '../widgets/segmented_battery_bar.dart';
 import 'appearance/appearance_providers.dart';
 import 'auto_connect_host.dart';
+import 'car_map_card.dart';
 import 'car_pose.dart';
 import 'charging_card.dart';
 import 'charging_refresh_host.dart';
 import 'home_controls.dart';
 import 'offline_access.dart';
 import 'offline_note.dart';
+import 'trip_cards.dart';
 import 'ui_providers.dart';
-import 'drive_log_providers.dart';
 import 'ui_utils.dart';
-import 'vehicle_extras.dart';
 import 'vehicle_info.dart';
 
 /// Aracım ekranı. Şarjdayken özet 60 sn'de bir yenilenir ve her özet şarj
@@ -54,7 +54,8 @@ class _VehicleDetailBody extends ConsumerWidget {
     ref.invalidate(otaStatusProvider);
     ref.invalidate(climateStatusProvider);
     ref.invalidate(currentRouteProvider);
-    ref.invalidate(driveInsightsProvider);
+    ref.invalidate(tripPagesProvider);
+    ref.invalidate(carPointProvider);
     try {
       await ref.read(vehicleSummaryProvider.future);
     } catch (_) {
@@ -93,7 +94,19 @@ class _VehicleDetailBody extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(model.displayName, style: t.modelTitle),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _TempLine(label: 'Dış', temp: shown?.outsideTemp),
+                              _TempLine(label: 'Kabin', temp: shown?.insideTemp),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                     if (shown != null) ...[
                       const SizedBox(height: 2),
                       _LastDataLine(summary: shown, now: now),
@@ -128,23 +141,8 @@ class _VehicleDetailBody extends ConsumerWidget {
                   charging: charging,
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (shown?.odometer case final o?)
-                      _Odometer(value: o)
-                    else
-                      const SizedBox.shrink(),
-                    Text(
-                      '12V akü ${fmtPercent(shown?.lowVoltagePercent)}',
-                      key: const Key('low_voltage'),
-                      style: t.rowTitle,
-                    ),
-                  ],
-                ),
                 if (phase == ChargePhase.none &&
                     (s != null || !summaryAsync.hasError)) ...[
-                  const SizedBox(height: 4),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: _MetaLine(
@@ -189,27 +187,16 @@ class _VehicleDetailBody extends ConsumerWidget {
         ClimateCard(inside: s?.insideTemp, outside: s?.outsideTemp),
 
         const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Expanded(child: FindCarTile()),
-              const SizedBox(width: 12),
-              Expanded(
-                child: InfoTile(
-                  key: const Key('tile_tires'),
-                  icon: CupertinoIcons.gauge,
-                  color: RowIconColors.route,
-                  title: 'Lastikler',
-                  subtitle: tiresLine(s),
-                  onTap: s == null ? null : () => showTiresSheet(context, s),
-                ),
-              ),
-            ],
-          ),
-        ),
+        const CarMapCard(),
         const SizedBox(height: 12),
-        VehicleExtrasCard(summary: shown),
+        InfoTile(
+          key: const Key('tile_tires'),
+          icon: CupertinoIcons.gauge,
+          color: RowIconColors.route,
+          title: 'Lastikler',
+          subtitle: tiresLine(s),
+          onTap: s == null ? null : () => showTiresSheet(context, s),
+        ),
         if (route?.hasRoute ?? false) ...[
           const SizedBox(height: 12),
           InfoTile(
@@ -221,17 +208,10 @@ class _VehicleDetailBody extends ConsumerWidget {
             onTap: () => context.go(AppRoutes.route),
           ),
         ],
-        if (s?.lastChargeTrip?.distanceKm case final km? when km >= 1) ...[
-          const SizedBox(height: 12),
-          InfoTile(
-            key: const Key('tile_trip'),
-            icon: CupertinoIcons.speedometer,
-            color: RowIconColors.key,
-            title: '${km.round()} km',
-            subtitle: 'Son şarjdan beri',
-            onTap: () => context.go(AppRoutes.driveLog),
-          ),
-        ],
+        const SizedBox(height: 12),
+        StatBoxes(summary: shown),
+        const SizedBox(height: 12),
+        const TripCard(),
       ],
     );
   }
@@ -328,6 +308,29 @@ class _AlertRow extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Başlığın yanındaki "Dış 3°C" / "Kabin 21°C" satırı.
+class _TempLine extends StatelessWidget {
+  const _TempLine({required this.label, required this.temp});
+
+  final String label;
+  final UnitValue? temp;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final v = temp;
+    var style = t.rowTitle.copyWith(fontSize: 18);
+    var text = '$label —';
+    if (v != null) {
+      final fahrenheit = v.unit.contains('F');
+      final celsius = fahrenheit ? (v.value - 32) * 5 / 9 : v.value;
+      style = style.copyWith(color: tempColor(celsius));
+      text = '$label ${fmtNum(v.value)}°${fahrenheit ? 'F' : 'C'}';
+    }
+    return Text(text, maxLines: 1, style: style);
   }
 }
 
@@ -439,33 +442,6 @@ class _RollingNumber extends StatelessWidget {
     curve: Curves.easeOutCubic,
     builder: (_, v, _) => Text(fmtNum(v), style: style),
   );
-}
-
-/// Aracın toplam kilometresi: "24.518 km toplam".
-class _Odometer extends StatelessWidget {
-  const _Odometer({required this.value});
-
-  final UnitValue value;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Row(
-      key: const Key('odometer'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(CupertinoIcons.speedometer, size: 15, color: t.label2),
-        const SizedBox(width: 6),
-        Text.rich(
-          TextSpan(
-            text: fmtOdometer(value),
-            style: t.rowTitle.copyWith(fontSize: 15),
-            children: [TextSpan(text: '  toplam', style: t.rowSub)],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// "Park halinde" gibi kısa durum özeti (şarj değilken).

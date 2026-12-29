@@ -110,7 +110,7 @@ class GlassTabBar extends StatelessWidget {
   /// Sekme kimliği → küçük nokta rengi.
   final Map<String, Color> badges;
 
-  static const double height = 62;
+  static const double height = 78;
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +225,7 @@ class _TabItem extends StatelessWidget {
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(tab.icon, size: 20, color: color),
+                  child: Icon(tab.icon, size: 26, color: color),
                 ),
                 if (badge != null)
                   Positioned(
@@ -247,6 +247,7 @@ class _TabItem extends StatelessWidget {
               tab.label,
               maxLines: 1,
               style: t.quickLabel.copyWith(
+                fontSize: 14,
                 color: color,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
