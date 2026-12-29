@@ -1,4 +1,4 @@
-/// 24 parçalı batarya çubuğu (spec §5): aralık 3, yükseklik 6, radius 3.
+/// 50 ince çizgili (tırtıklı) batarya çubuğu: aralık 2.5, yükseklik 16.
 /// Dolu parçalar `green`; ≤%20 `orange`, ≤%10 `red`; boşlar `track`.
 ///
 /// [charging] açıkken dolmakta olan ilk boş parça yeşil nabız gibi yanıp söner.
@@ -22,7 +22,7 @@ class SegmentedBatteryBar extends StatefulWidget {
   /// Araç şarj oluyorsa true.
   final bool charging;
 
-  static const int segments = 24;
+  static const int segments = 50;
 
   /// Dolu parça sayısı (yuvarlanır; %0'dan büyükse en az 1).
   static int filledCount(int? percent) {
@@ -77,13 +77,14 @@ class _SegmentedBatteryBarState extends State<SegmentedBatteryBar>
     final p = widget.percent;
     final on = SegmentedBatteryBar.filledCount(p);
     final charging = widget.charging;
+    const turquoise = Color(0xFF16BFC4);
     final fill = charging
-        ? t.green
+        ? turquoise
         : (p != null && p <= 10)
         ? t.red
         : (p != null && p <= 20)
         ? t.orange
-        : t.green;
+        : turquoise;
     // Şarjda dolmakta olan parça (doluysa yok).
     final pulseIndex = charging && on < SegmentedBatteryBar.segments ? on : -1;
     final label = p == null
@@ -101,23 +102,23 @@ class _SegmentedBatteryBarState extends State<SegmentedBatteryBar>
                 MediaQuery.maybeDisableAnimationsOf(context) ?? false;
             final pulseColor = Color.lerp(
               t.track,
-              t.green,
+              turquoise,
               reduceMotion ? 0.5 : 0.25 + 0.75 * _pulse.value,
             )!;
             return Row(
               children: [
                 for (var i = 0; i < SegmentedBatteryBar.segments; i++) ...[
-                  if (i > 0) const SizedBox(width: 3),
+                  if (i > 0) const SizedBox(width: 2.5),
                   Expanded(
                     child: Container(
-                      height: 6,
+                      height: 16,
                       decoration: BoxDecoration(
                         color: i < on
                             ? fill
                             : i == pulseIndex
                             ? pulseColor
                             : t.track,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(1.5),
                       ),
                     ),
                   ),
