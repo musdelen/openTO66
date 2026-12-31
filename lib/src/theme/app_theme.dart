@@ -132,19 +132,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
   static AppTokens dark({String? fontFamily}) => AppTokens(
     isDark: true,
     fontFamily: fontFamily,
-    bgTop: const Color(0xFF05080F),
-    bgMid: const Color(0xFF070B14),
-    bgBottom: const Color(0xFF04060B),
-    glow: const Color.fromRGBO(80, 140, 255, .22),
-    glowAccent: const Color.fromRGBO(46, 92, 170, .30),
+    bgTop: const Color(0xFF010616),
+    bgMid: const Color(0xFF01091A),
+    bgBottom: const Color(0xFF031635),
+    glow: const Color.fromRGBO(0, 110, 220, .14),
+    glowAccent: const Color.fromRGBO(0, 90, 180, .34),
     label: const Color(0xFFFFFFFF),
     label2: const Color.fromRGBO(235, 235, 245, .62),
     label3: const Color.fromRGBO(235, 235, 245, .32),
-    card: const Color.fromRGBO(28, 33, 44, .62),
-    cardStroke: const Color.fromRGBO(255, 255, 255, .07),
-    separator: const Color.fromRGBO(84, 84, 88, .5),
-    button: const Color.fromRGBO(44, 50, 64, .66),
-    buttonStroke: const Color.fromRGBO(255, 255, 255, .08),
+    card: const Color.fromRGBO(13, 23, 45, .86),
+    cardStroke: const Color.fromRGBO(120, 165, 240, .20),
+    separator: const Color.fromRGBO(120, 165, 240, .18),
+    button: const Color.fromRGBO(20, 33, 60, .80),
+    buttonStroke: const Color.fromRGBO(130, 175, 250, .22),
     buttonShadow: const [
       BoxShadow(
         color: Color.fromRGBO(0, 0, 0, .45),
@@ -152,14 +152,14 @@ class AppTokens extends ThemeExtension<AppTokens> {
         blurRadius: 22,
       ),
     ],
-    fill: const Color.fromRGBO(118, 118, 128, .24),
-    track: const Color.fromRGBO(118, 118, 128, .28),
+    fill: const Color.fromRGBO(80, 120, 200, .20),
+    track: const Color.fromRGBO(90, 125, 195, .28),
     blue: const Color(0xFF0A84FF),
     green: const Color(0xFF30D158),
     orange: const Color(0xFFFF9F0A),
     red: const Color(0xFFFF453A),
     floorShadow: const Color.fromRGBO(0, 0, 0, .75),
-    sheet: const Color.fromRGBO(34, 40, 53, .96),
+    sheet: const Color.fromRGBO(11, 20, 40, .97),
   );
 
   /// Segment seçici dolgusu / ikinci katman zemin (koyu: #636366 thumb).
@@ -329,7 +329,7 @@ class AppTheme {
   static String? platformFont([TargetPlatform? platform]) =>
       (platform ?? defaultTargetPlatform) == TargetPlatform.iOS
       ? null
-      : 'Inter';
+      : 'FiraSans';
 
   static ThemeData light({TargetPlatform? platform}) => _build(
     AppTokens.light(fontFamily: platformFont(platform)),
@@ -350,7 +350,7 @@ class AppTheme {
       onSecondary: Colors.white,
       error: t.red,
       onError: Colors.white,
-      surface: t.isDark ? const Color(0xFF1C212C) : Colors.white,
+      surface: t.isDark ? const Color(0xFF0B1428) : Colors.white,
       onSurface: t.label,
     );
 
@@ -382,7 +382,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: t.isDark
-            ? const Color(0xFF2C3240)
+            ? const Color(0xFF14213F)
             : const Color(0xFF2B2F38),
         contentTextStyle: TextStyle(
           fontFamily: t.fontFamily,
