@@ -104,6 +104,8 @@ class _BackgroundPainter extends CustomPainter {
         color: t.glowAccent,
         stop: .7,
       );
+      // Üstteki ince mavi dalga.
+      _wave(canvas, size);
       // Araç arkası glow.
       _glow(
         canvas,
@@ -125,6 +127,29 @@ class _BackgroundPainter extends CustomPainter {
         cy: .26,
         color: t.glow,
         stop: .7,
+      );
+    }
+  }
+
+  void _wave(Canvas canvas, Size size) {
+    final w = size.width;
+    final path = Path()
+      ..moveTo(0, 96)
+      ..cubicTo(w * .18, 58, w * .34, 8, w * .55, 34)
+      ..cubicTo(w * .72, 56, w * .84, 78, w, 62);
+    final shader = const LinearGradient(
+      colors: [Color(0x00007BFF), Color(0xCC16B4FF), Color(0x00007BFF)],
+    ).createShader(Rect.fromLTWH(0, 0, w, 100));
+    for (final (width, blur) in const [(9.0, 9.0), (1.4, 0.0)]) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..shader = shader
+          ..maskFilter = blur > 0
+              ? MaskFilter.blur(BlurStyle.normal, blur)
+              : null,
       );
     }
   }

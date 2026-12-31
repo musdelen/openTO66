@@ -96,7 +96,7 @@ class _HoldBarState extends State<HoldBar> with SingleTickerProviderStateMixin {
                         child: Text('Aracı çalıştır', style: t.rowTitle),
                       ),
                       Text(
-                        widget.started ? 'Sürüşe hazır' : 'Basılı tutun',
+                        widget.started ? 'Sürüşe hazır' : '',
                         style: t.rowSub,
                       ),
                     ],
