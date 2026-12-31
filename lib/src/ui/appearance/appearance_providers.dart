@@ -38,8 +38,8 @@ String _themeModeToString(ThemeMode m) => switch (m) {
 
 ThemeMode _themeModeFromString(String? s) => switch (s) {
   'light' => ThemeMode.light,
-  'dark' => ThemeMode.dark,
-  _ => ThemeMode.system,
+  'system' => ThemeMode.system,
+  _ => ThemeMode.dark,
 };
 
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
@@ -54,7 +54,7 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   }
 }
 
-/// Sistem / Açık / Koyu (varsayılan Sistem).
+/// Sistem / Açık / Koyu (varsayılan Koyu).
 final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
   (ref) => ThemeModeNotifier(ref.watch(sharedPreferencesProvider)),
 );
