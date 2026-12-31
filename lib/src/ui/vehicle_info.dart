@@ -46,6 +46,8 @@ void showStatusSheet(BuildContext context, VehicleSummary s) => showInfoSheet(
     if (s.odometer case final o?) ('Toplam mesafe', fmtOdometer(o)),
     ('Sürüş modu', s.driveMode ?? '—'),
     ('Şarj modu', s.chargeMode ?? '—'),
+    if (s.batteryEnergyKwh case final kwh?)
+      ('Bataryadaki enerji', '${fmtNum(kwh, digits: 1)} kWh'),
     ('12V akü', fmtPercent(s.lowVoltagePercent)),
     ('Batarya sıcaklığı', fmtUnit(s.batteryTemperature, digits: 1)),
     ('İç sıcaklık', fmtUnit(s.insideTemp, digits: 1)),

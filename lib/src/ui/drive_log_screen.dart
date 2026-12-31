@@ -6,8 +6,6 @@
 /// API'de rota geometrisi yoktur → harita gösterilmez.
 library;
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/cupertino.dart'
     show CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
@@ -25,6 +23,8 @@ import '../widgets/note_card.dart';
 import '../widgets/status_chip.dart';
 import 'drive_format.dart';
 import 'drive_log_providers.dart';
+import 'last_trip_card.dart';
+import 'trip_detail_screen.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
 
@@ -75,15 +75,24 @@ class _DriveLogScreenState extends ConsumerState<DriveLogScreen> {
     if (isDrive) {
       final view = _DriveLogView.build(context, ref);
       return ScreenScaffold(
-        tabTitle: 'Sürüşler',
-        onRefresh: () => ref.refresh(driveOverviewProvider.future),
+        tabTitle: 'Seyahatname',
+        onRefresh: () {
+          ref.invalidate(latestJourneyProvider);
+          return ref.refresh(driveOverviewProvider.future);
+        },
         slivers: view.slivers,
-        children: [...header, const _InsightsLink(), gap12, ...view.children],
+        children: [
+          const LastTripCard(),
+          ...header,
+          const _InsightsLink(),
+          gap12,
+          ...view.children,
+        ],
       );
     }
     final view = _NavView.build(context, ref);
     return ScreenScaffold(
-      tabTitle: 'Sürüşler',
+      tabTitle: 'Seyahatname',
       onRefresh: () => ref.refresh(navJourneysProvider.future),
       slivers: view.slivers,
       children: [...header, ...view.children],
@@ -474,104 +483,19 @@ class _JourneyCard extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Detay alt sayfası
+// Detay ekranı: trip_detail_screen.dart
 // ---------------------------------------------------------------------------
 
-/// Yolculuk detayını alt sayfada açar (yalnızca dokununca çağrı yapılır).
+/// Yolculuk detayını tam ekran açar (yalnızca dokununca çağrı yapılır).
 Future<void> showDriveDetailSheet(BuildContext context, DriveJourney journey) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    isScrollControlled: true,
-    barrierColor: const Color(0x61000000),
-    builder: (_) => DriveDetailSheet(journey: journey),
+  return Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(builder: (_) => TripDetailScreen(journey: journey)),
   );
 }
 
-class DriveDetailSheet extends ConsumerWidget {
-  const DriveDetailSheet({super.key, required this.journey});
-
-  final DriveJourney journey;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Araç veya dönem değişirse eski detay açık kalmaz.
-    void close() => Navigator.of(context).maybePop();
-    ref.listen(selectedVehicleProvider, (_, _) => close());
-    ref.listen(driveQueryProvider, (_, _) => close());
-
-    final t = context.tokens;
-    final value = ref.watch(driveDetailProvider(journey));
-    const r = BorderRadius.vertical(top: Radius.circular(24));
-    final maxH = MediaQuery.sizeOf(context).height * 0.88;
-    return ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.sheet,
-            borderRadius: r,
-            border: Border.all(color: t.cardStroke, width: 0.5),
-          ),
-          child: SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxH),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-                child: Column(
-                  key: const Key('drive_detail_sheet'),
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: t.label3,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      fmtTimeRange(journey.startedAt, journey.endedAt),
-                      textAlign: TextAlign.center,
-                      style: t.navTitle,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${journey.start.label} → ${journey.end.label}',
-                      textAlign: TextAlign.center,
-                      style: t.bodySecondary,
-                    ),
-                    const SizedBox(height: 14),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: AsyncBody<DriveDetail>(
-                          value: value,
-                          onRetry: () =>
-                              ref.invalidate(driveDetailProvider(journey)),
-                          builder: (context, d) => _DetailBody(detail: d),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.detail});
+/// Detay ekranının altındaki "Diğer bilgiler".
+class DriveDetailExtras extends StatelessWidget {
+  const DriveDetailExtras({super.key, required this.detail});
 
   final DriveDetail detail;
 

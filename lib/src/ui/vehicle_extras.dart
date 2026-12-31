@@ -1,86 +1,14 @@
-/// Araç sekmesindeki ek bilgiler kartı ve "Ham veri" ekranı.
+/// "Araç verileri" ekranı: sunucunun gönderdiği alanlar (özel olanlar gizli).
 library;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../cloud/cloud_providers.dart';
-import '../cloud/models.dart';
 import '../core/app_config.dart';
 import '../theme/app_theme.dart';
-import '../widgets/glass_card.dart';
-import 'drive_format.dart';
-import 'drive_log_providers.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
-
-/// Lastikler, yazılım sürümü, son yolculuk, skor ve son şarj.
-class VehicleExtrasCard extends ConsumerWidget {
-  const VehicleExtrasCard({super.key, required this.summary});
-
-  final VehicleSummary? summary;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final insights = ref.watch(driveInsightsProvider).valueOrNull;
-    final journey = insights?.lastJourney;
-    final charge = insights?.lastCharge;
-    final score = insights?.thisMonth.economyScore;
-
-    String tire(TirePosition p) =>
-        fmtUnit(summary?.tires[p]?.pressure, digits: 1);
-
-    final currency = charge?.currency;
-    final price = charge?.totalPrice;
-    final money = price == null
-        ? '—'
-        : '${fmtNum(price, digits: 2)} '
-              '${currency == null || currency == 'TRY' ? '₺' : currency}';
-
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Text(label, style: t.rowSub),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(value, textAlign: TextAlign.right, style: t.rowTitle),
-          ),
-        ],
-      ),
-    );
-
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          row('Lastik sol ön', tire(TirePosition.frontLeft)),
-          row('Lastik sağ ön', tire(TirePosition.frontRight)),
-          row('Lastik sol arka', tire(TirePosition.rearLeft)),
-          row('Lastik sağ arka', tire(TirePosition.rearRight)),
-          row('Yazılım sürümü', summary?.softwareVersion ?? '—'),
-          row(
-            'Son yolculuk',
-            '${fmtKmOrDash(journey?.distanceKm)} · '
-                '${fmtConsumptionOrDash(journey?.avgKwhPer100Km)}',
-          ),
-          row('Ekonomi skoru (bu ay)', score == null ? '—' : fmtNum(score)),
-          row('Son şarj', '$money · ${fmtKwhOrDash(charge?.totalKwhAdded)}'),
-          CupertinoButton(
-            key: const Key('raw_data_button'),
-            padding: const EdgeInsets.only(top: 6),
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-              CupertinoPageRoute<void>(builder: (_) => const RawDataScreen()),
-            ),
-            child: const Text('Ham veri'),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Sunucunun araç için gönderdiği bütün alanlar.
 final rawVehicleDataProvider =
@@ -144,11 +72,11 @@ class _RawDataScreenState extends ConsumerState<RawDataScreen> {
     ];
 
     return ScreenScaffold(
-      title: 'Ham veri',
+      title: 'Araç verileri',
       onRefresh: () => ref.refresh(rawVehicleDataProvider.future),
       children: [
         CupertinoSearchTextField(
-          placeholder: 'Ara (ör. signal)',
+          placeholder: 'Ara (ör. data, internet, paket)',
           style: t.body,
           onChanged: (s) => setState(() => _query = s),
         ),

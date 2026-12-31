@@ -16,6 +16,7 @@ import '../cloud/climate_grpc.dart';
 import '../cloud/cloud_providers.dart';
 import '../cloud/models.dart';
 import '../core/app_config.dart';
+import 'appearance/appearance_providers.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
 
@@ -82,6 +83,12 @@ final climateControlProvider =
 
 class ClimateControlController extends StateNotifier<ClimateControlState> {
   ClimateControlController(this._ref) : super(const ClimateControlState()) {
+    // Daha önce ayarlanan derece; aracın bildirdiği değer bunun üstüne yazmaz.
+    final saved = _ref.read(sharedPreferencesProvider)?.getDouble(_targetKey);
+    if (saved != null) {
+      _seeded = true;
+      state = state._with(target: _clamp(saved));
+    }
     _ref.listen<AsyncValue<ClimateStatus>>(
       climateStatusProvider,
       (_, next) => _onStatus(next.valueOrNull),
@@ -103,6 +110,13 @@ class ClimateControlController extends StateNotifier<ClimateControlState> {
     Duration(seconds: 30),
     Duration(seconds: 75),
   ];
+
+  static const _targetKey = 'ui.climateTarget';
+
+  void _save() => _ref
+      .read(sharedPreferencesProvider)
+      ?.setDouble(_targetKey, state.target)
+      .ignore();
 
   final Ref _ref;
   Timer? _apply;
@@ -141,6 +155,7 @@ class ClimateControlController extends StateNotifier<ClimateControlState> {
     if (t == state.target) return;
     _seeded = true;
     state = state._with(target: t);
+    _save();
     if (!state.on) return;
     _apply?.cancel();
     _apply = Timer(applyDelay, () {
@@ -157,6 +172,7 @@ class ClimateControlController extends StateNotifier<ClimateControlState> {
     if (state.sending) return Future<bool>.value(false);
     _seeded = true;
     state = state._with(target: _clamp(target));
+    _save();
     return _send(on);
   }
 

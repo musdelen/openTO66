@@ -34,7 +34,7 @@ const appTabs = [
   AppTab('car', 'Araç', CupertinoIcons.car_detailed),
   AppTab('charge', 'Şarj', CupertinoIcons.bolt_fill),
   AppTab('route', 'Rota', CupertinoIcons.location_north_fill),
-  AppTab('trips', 'Sürüşler', CupertinoIcons.speedometer),
+  AppTab('trips', 'Seyahatname', Icons.route),
   AppTab('more', 'Diğer', CupertinoIcons.square_grid_2x2_fill),
 ];
 
@@ -243,13 +243,16 @@ class _TabItem extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 3),
-            Text(
-              tab.label,
-              maxLines: 1,
-              style: t.quickLabel.copyWith(
-                fontSize: 14,
-                color: color,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                tab.label,
+                maxLines: 1,
+                style: t.quickLabel.copyWith(
+                  fontSize: 14,
+                  color: color,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
               ),
             ),
           ],

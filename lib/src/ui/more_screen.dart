@@ -16,6 +16,7 @@ import '../widgets/status_chip.dart';
 import 'appearance/appearance_providers.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
+import 'vehicle_extras.dart';
 import 'vehicle_info.dart';
 
 class MoreScreen extends ConsumerWidget {
@@ -107,6 +108,22 @@ class MoreScreen extends ConsumerWidget {
               subtitle: 'İş emri takibi ve servis geçmişi',
               chevron: true,
               onTap: () => context.push(AppRoutes.serviceStatus),
+            ),
+          ],
+        ),
+        const SectionLabel('Veriler'),
+        GroupedList(
+          children: [
+            ListRow(
+              key: const Key('row_vehicle_data'),
+              icon: CupertinoIcons.doc_text_search,
+              iconColor: RowIconColors.location,
+              title: 'Araç verileri',
+              subtitle: 'Sunucudan gelen tüm alanlar',
+              chevron: true,
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(builder: (_) => const RawDataScreen()),
+              ),
             ),
           ],
         ),

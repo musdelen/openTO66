@@ -1,4 +1,4 @@
-/// İklim: durum, iç/dış sıcaklık ve iç mekân görseli (yalnızca gösterim).
+/// İklim: durum, iç mekân görseli, sıcaklık ayarı ve aç/kapat.
 ///
 /// Durum ve komut mantığı ana ekranla ortaktır (bkz. climate_control.dart).
 library;
@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../cloud/models.dart';
 import '../core/app_config.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass_circle_button.dart';
+import '../widgets/primary_button.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/note_card.dart';
 import '../widgets/status_chip.dart';
@@ -96,7 +98,7 @@ class ClimateScreen extends ConsumerWidget {
               fit: StackFit.expand,
               children: [
                 Image.asset('assets/cars/ic_mekan.jpg', fit: BoxFit.cover),
-                // Yarı saydam sıcaklık kadranı (yalnızca gösterim).
+                // Resmin üzerindeki ayarlanabilir sıcaklık kadranı.
                 Center(
                   child: DefaultTextStyle.merge(
                     style: const TextStyle(shadows: _shadows),
@@ -105,11 +107,13 @@ class ClimateScreen extends ConsumerWidget {
                       child: TempDial(
                         key: const Key('climate_temp_slider'),
                         size: 172,
-                        value: status?.temperatureC ?? c.target,
+                        value: c.target,
                         min: RouteShareConfig.minTempC,
                         max: RouteShareConfig.maxTempC,
                         label: 'Hedef',
-                        onChanged: null,
+                        onChanged: (v) => ref
+                            .read(climateControlProvider.notifier)
+                            .setTarget(v),
                       ),
                     ),
                   ),
@@ -127,6 +131,45 @@ class ClimateScreen extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            GlassCircleButton(
+              key: const Key('climate_minus'),
+              icon: CupertinoIcons.minus,
+              size: 56,
+              iconSize: 24,
+              semanticLabel: 'Sıcaklığı azalt',
+              onPressed: c.target > RouteShareConfig.minTempC
+                  ? () => ref.read(climateControlProvider.notifier).nudge(-1)
+                  : null,
+            ),
+            GlassCircleButton(
+              key: const Key('climate_plus'),
+              icon: CupertinoIcons.plus,
+              size: 56,
+              iconSize: 24,
+              semanticLabel: 'Sıcaklığı artır',
+              onPressed: c.target < RouteShareConfig.maxTempC
+                  ? () => ref.read(climateControlProvider.notifier).nudge(1)
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        PrimaryButton(
+          key: const Key('climate_toggle'),
+          label: c.sending
+              ? 'Gönderiliyor…'
+              : c.on
+              ? 'Klimayı Kapat'
+              : 'Klimayı Aç',
+          icon: CupertinoIcons.power,
+          onPressed: c.sending
+              ? null
+              : () => ref.read(climateControlProvider.notifier).toggle(),
         ),
       ],
     );
