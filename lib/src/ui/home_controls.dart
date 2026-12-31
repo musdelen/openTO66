@@ -157,7 +157,7 @@ class ControlPanel extends ConsumerWidget {
                     : CupertinoIcons.arrow_up_to_line,
                 label: pose.trunkOpen ? 'Bagajı kapat' : 'Bagajı aç',
                 active: pose.trunkOpen,
-                activeColor: t.blue,
+                activeColor: t.orange,
                 busy: quick.running(trunk),
                 onTap: quick.busy ? null : () => send(trunk),
               ),
@@ -166,7 +166,7 @@ class ControlPanel extends ConsumerWidget {
                 icon: CupertinoIcons.wind,
                 label: climate.on ? 'Klimayı kapat' : 'Klimayı aç',
                 active: climate.on,
-                activeColor: RowIconColors.climate,
+                activeColor: const Color(0xFF35D6C8),
                 busy: climate.sending,
                 onTap: climate.sending
                     ? null
@@ -267,8 +267,8 @@ class _ControlButtonState extends State<_ControlButton> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = widget;
-    final fg = w.active ? Colors.white : t.label;
     final enabled = w.onTap != null || w.busy;
+    final accent = w.active ? w.activeColor : t.label2;
     return Expanded(
       child: Semantics(
         button: true,
@@ -291,30 +291,56 @@ class _ControlButtonState extends State<_ControlButton> {
             child: Column(
               children: [
                 AnimatedScale(
-                  scale: _down ? .92 : 1,
-                  duration: const Duration(milliseconds: 110),
+                  scale: _down ? .93 : 1,
+                  duration: const Duration(milliseconds: 120),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    width: 58,
-                    height: 58,
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    width: 62,
+                    height: 62,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: w.active ? w.activeColor : t.fill,
+                      color: w.active
+                          ? w.activeColor.withValues(alpha: .13)
+                          : t.fill.withValues(alpha: t.isDark ? .72 : 1),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: w.active
+                            ? w.activeColor.withValues(alpha: .9)
+                            : t.buttonStroke,
+                        width: w.active ? 1.4 : 1,
+                      ),
+                      boxShadow: w.active
+                          ? [
+                              BoxShadow(
+                                color: w.activeColor.withValues(alpha: .24),
+                                blurRadius: 17,
+                                spreadRadius: 1,
+                              ),
+                              BoxShadow(
+                                color: w.activeColor.withValues(alpha: .10),
+                                blurRadius: 3,
+                                spreadRadius: 0,
+                              ),
+                            ]
+                          : null,
                     ),
                     child: w.busy
-                        ? CupertinoActivityIndicator(radius: 11, color: fg)
-                        : Icon(w.icon, size: 23, color: fg),
+                        ? CupertinoActivityIndicator(radius: 11, color: accent)
+                        : Icon(w.icon, size: 25, color: accent),
                   ),
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 8),
                 Text(
                   w.label,
                   maxLines: 1,
                   overflow: TextOverflow.visible,
                   softWrap: false,
                   textAlign: TextAlign.center,
-                  style: t.quickLabel,
+                  style: t.quickLabel.copyWith(
+                    color: w.active ? w.activeColor : t.label2,
+                    fontWeight: w.active ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
               ],
             ),
