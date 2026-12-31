@@ -268,7 +268,9 @@ class _ControlButtonState extends State<_ControlButton> {
     final t = context.tokens;
     final w = widget;
     final enabled = w.onTap != null || w.busy;
-    final accent = w.active ? w.activeColor : t.label2;
+    final accent = w.active
+        ? w.activeColor
+        : (t.isDark ? const Color(0xFFD4DCE8) : t.label2);
     return Expanded(
       child: Semantics(
         button: true,
@@ -294,43 +296,81 @@ class _ControlButtonState extends State<_ControlButton> {
                   scale: _down ? .93 : 1,
                   duration: const Duration(milliseconds: 120),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
+                    duration: const Duration(milliseconds: 260),
                     curve: Curves.easeOutCubic,
-                    width: 62,
-                    height: 62,
+                    width: 70,
+                    height: 70,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: w.active
-                          ? w.activeColor.withValues(alpha: .13)
-                          : t.fill.withValues(alpha: t.isDark ? .72 : 1),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: w.active
+                            ? [
+                                w.activeColor.withValues(alpha: .24),
+                                w.activeColor.withValues(alpha: .07),
+                              ]
+                            : [
+                                t.isDark
+                                    ? const Color(0xFF263246)
+                                    : Colors.white,
+                                t.isDark
+                                    ? const Color(0xFF141D2B)
+                                    : const Color(0xFFE9EEF5),
+                              ],
+                      ),
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: w.active
-                            ? w.activeColor.withValues(alpha: .9)
-                            : t.buttonStroke,
-                        width: w.active ? 1.4 : 1,
+                            ? w.activeColor
+                            : (t.isDark
+                                ? const Color(0xFF52627A)
+                                : const Color(0xFFCBD4E0)),
+                        width: w.active ? 2 : 1.3,
                       ),
-                      boxShadow: w.active
-                          ? [
-                              BoxShadow(
-                                color: w.activeColor.withValues(alpha: .24),
-                                blurRadius: 17,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: w.activeColor.withValues(alpha: .10),
-                                blurRadius: 3,
-                                spreadRadius: 0,
-                              ),
-                            ]
-                          : null,
+                      boxShadow: [
+                        BoxShadow(
+                          color: w.active
+                              ? w.activeColor.withValues(alpha: .34)
+                              : Colors.black.withValues(
+                                  alpha: t.isDark ? .22 : .07,
+                                ),
+                          blurRadius: w.active ? 20 : 10,
+                          spreadRadius: w.active ? 1 : 0,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: w.busy
-                        ? CupertinoActivityIndicator(radius: 11, color: accent)
-                        : Icon(w.icon, size: 25, color: accent),
+                        ? CupertinoActivityIndicator(radius: 12, color: accent)
+                        : Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(w.icon, size: 29, color: accent),
+                              if (w.active)
+                                Positioned(
+                                  right: 10,
+                                  bottom: 10,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: w.activeColor,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: t.isDark
+                                            ? const Color(0xFF101722)
+                                            : Colors.white,
+                                        width: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 9),
                 Text(
                   w.label,
                   maxLines: 1,
@@ -338,8 +378,9 @@ class _ControlButtonState extends State<_ControlButton> {
                   softWrap: false,
                   textAlign: TextAlign.center,
                   style: t.quickLabel.copyWith(
+                    fontSize: 11.5,
                     color: w.active ? w.activeColor : t.label2,
-                    fontWeight: w.active ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: w.active ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),
               ],
