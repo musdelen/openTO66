@@ -24,6 +24,7 @@ import '../widgets/grouped_list.dart';
 import '../widgets/hold_bar.dart';
 import '../widgets/pairing_code_card.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/symbol_icons.dart';
 import 'car_finder.dart';
 import 'car_pose.dart';
 import 'climate_control.dart';
@@ -86,7 +87,7 @@ class LinkPill extends ConsumerWidget {
   }
 }
 
-/// Kilidi aç · Kilitle · Bagaj · Klima. Bağlıyken "Aracı çalıştır" da görünür.
+/// Kilit · Bagaj · Klima (basılı tutunca çalışır). Bağlıyken "Aracı çalıştır".
 class ControlPanel extends ConsumerWidget {
   const ControlPanel({super.key});
 
@@ -133,42 +134,55 @@ class ControlPanel extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _ControlButton(
-                key: const Key('control_unlock'),
-                icon: CupertinoIcons.lock_open_fill,
-                label: 'Kilidi aç',
-                active: pose.locked == false,
-                activeColor: t.orange,
-                busy: quick.running(CarCommand.doorOpen),
-                onTap: quick.busy ? null : () => send(CarCommand.doorOpen),
-              ),
-              _ControlButton(
                 key: const Key('control_lock'),
-                icon: CupertinoIcons.lock_fill,
-                label: 'Kilitle',
-                active: pose.locked == true,
-                activeColor: t.green,
-                busy: quick.running(CarCommand.doorClose),
-                onTap: quick.busy ? null : () => send(CarCommand.doorClose),
+                symbol: (c) => Icon(
+                  pose.locked == false
+                      ? CupertinoIcons.lock_open
+                      : CupertinoIcons.lock,
+                  size: 34,
+                  color: c,
+                ),
+                label: switch (pose.locked) {
+                  true => 'Kilitli',
+                  false => 'Kilit açık',
+                  null => 'Kilit',
+                },
+                faded: pose.locked == null,
+                active: pose.locked == false,
+                activeColor: _amber,
+                busy:
+                    quick.running(CarCommand.doorOpen) ||
+                    quick.running(CarCommand.doorClose),
+                // Durum bilinmiyorsa yalnızca güvenli yön: kilitle.
+                onLongPress: quick.busy
+                    ? null
+                    : () => send(
+                        pose.locked == true
+                            ? CarCommand.doorOpen
+                            : CarCommand.doorClose,
+                      ),
               ),
               _ControlButton(
                 key: const Key('control_trunk'),
-                icon: pose.trunkOpen
-                    ? CupertinoIcons.arrow_down_to_line
-                    : CupertinoIcons.arrow_up_to_line,
-                label: pose.trunkOpen ? 'Bagajı kapat' : 'Bagajı aç',
+                symbol: (c) => CarSideSymbol(open: pose.trunkOpen, color: c),
+                label: pose.trunkOpen ? 'Bagaj açık' : 'Bagaj kapalı',
                 active: pose.trunkOpen,
-                activeColor: t.blue,
+                activeColor: _amber,
                 busy: quick.running(trunk),
-                onTap: quick.busy ? null : () => send(trunk),
+                onLongPress: quick.busy ? null : () => send(trunk),
               ),
               _ControlButton(
                 key: const Key('control_climate'),
-                icon: CupertinoIcons.wind,
-                label: climate.on ? 'Klimayı kapat' : 'Klimayı aç',
+                symbol: (c) => FanSymbol(on: climate.on, color: c),
+                label: climate.on
+                    ? 'Klima açık · ${climate.target.round()}°'
+                    : 'Klima ${climate.target.round()}°',
+                faded: climate.reported == null && climate.requested == null,
                 active: climate.on,
-                activeColor: RowIconColors.climate,
+                activeColor: _cyan,
                 busy: climate.sending,
-                onTap: climate.sending
+                onTap: () => context.push(AppRoutes.climate),
+                onLongPress: climate.sending
                     ? null
                     : () {
                         HapticFeedback.mediumImpact();
@@ -238,23 +252,30 @@ class ControlPanel extends ConsumerWidget {
   }
 }
 
+const _amber = Color(0xFFFF8A00);
+const _cyan = Color(0xFF00BCE8);
+
 class _ControlButton extends StatefulWidget {
   const _ControlButton({
     super.key,
-    required this.icon,
+    required this.symbol,
     required this.label,
     required this.active,
     required this.activeColor,
     required this.busy,
-    required this.onTap,
+    required this.onLongPress,
+    this.onTap,
+    this.faded = false,
   });
 
-  final IconData icon;
+  final Widget Function(Color color) symbol;
   final String label;
   final bool active;
   final Color activeColor;
   final bool busy;
+  final bool faded;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   State<_ControlButton> createState() => _ControlButtonState();
@@ -263,58 +284,81 @@ class _ControlButton extends StatefulWidget {
 class _ControlButtonState extends State<_ControlButton> {
   bool _down = false;
 
+  void _press(bool down) {
+    if (mounted) setState(() => _down = down);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = widget;
     final fg = w.active ? Colors.white : t.label;
-    final enabled = w.onTap != null || w.busy;
     return Expanded(
       child: Semantics(
         button: true,
-        enabled: w.onTap != null,
-        selected: w.active,
         label: w.label,
         onTap: w.onTap,
+        onLongPress: w.onLongPress,
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: w.onTap == null
-              ? null
-              : (_) => setState(() => _down = true),
-          onTapUp: (_) => setState(() => _down = false),
-          onTapCancel: () => setState(() => _down = false),
+          onTapDown: (_) => _press(true),
+          onTapUp: (_) => _press(false),
+          onTapCancel: () => _press(false),
+          onLongPressEnd: (_) => _press(false),
           onTap: w.onTap,
+          onLongPress: w.onLongPress,
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 180),
-            opacity: enabled ? 1 : .45,
+            opacity: w.faded && !w.busy ? .55 : 1,
             child: Column(
               children: [
                 AnimatedScale(
-                  scale: _down ? .92 : 1,
-                  duration: const Duration(milliseconds: 110),
+                  scale: _down ? .9 : 1,
+                  duration: const Duration(milliseconds: 250),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
-                    width: 58,
-                    height: 58,
+                    width: 82,
+                    height: 82,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: w.active ? w.activeColor : t.fill,
                       shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: w.active
+                            ? [
+                                Color.lerp(w.activeColor, Colors.black, .35)!,
+                                w.activeColor,
+                              ]
+                            : const [Color(0xFF0D1830), Color(0xFF16233F)],
+                      ),
+                      border: Border.all(
+                        width: 2,
+                        color: w.active
+                            ? Color.lerp(w.activeColor, Colors.white, .35)!
+                            : t.buttonStroke,
+                      ),
+                      boxShadow: w.active
+                          ? [
+                              BoxShadow(
+                                color: w.activeColor.withValues(alpha: .65),
+                                blurRadius: 18,
+                              ),
+                            ]
+                          : null,
                     ),
                     child: w.busy
-                        ? CupertinoActivityIndicator(radius: 11, color: fg)
-                        : Icon(w.icon, size: 23, color: fg),
+                        ? CupertinoActivityIndicator(radius: 13, color: fg)
+                        : w.symbol(fg),
                   ),
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  w.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.visible,
-                  softWrap: false,
-                  textAlign: TextAlign.center,
-                  style: t.quickLabel,
+                const SizedBox(height: 9),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    w.label,
+                    maxLines: 1,
+                    style: t.quickLabel.copyWith(fontSize: 14, color: t.label),
+                  ),
                 ),
               ],
             ),

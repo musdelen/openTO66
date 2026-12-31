@@ -67,7 +67,7 @@ class CarMapCard extends ConsumerWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: SizedBox(
-                height: 220,
+                height: 120,
                 child: point == null
                     ? Center(
                         child: Text(

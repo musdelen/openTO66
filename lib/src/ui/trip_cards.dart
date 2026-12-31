@@ -136,7 +136,7 @@ class TripCard extends ConsumerStatefulWidget {
 }
 
 class _TripCardState extends ConsumerState<TripCard> {
-  static const _titles = ['Güncel', 'Son şarjdan itibaren', 'Yolculuğum'];
+  static const _titles = ['Yolculuğum', 'Son şarjdan itibaren', 'Güncel'];
 
   final _pages = PageController();
   int _page = 0;
@@ -153,7 +153,7 @@ class _TripCardState extends ConsumerState<TripCard> {
       final k = key.toLowerCase();
       return switch (page) {
         1 => k.contains('charge'),
-        2 => k.contains('mytrip') || k.startsWith('my'),
+        0 => k.contains('mytrip') || k.startsWith('my'),
         _ =>
           k.contains('current') ||
               k.contains('ignition') ||

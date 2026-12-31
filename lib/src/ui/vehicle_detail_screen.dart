@@ -21,6 +21,7 @@ import '../theme/app_theme.dart';
 import '../widgets/car_stage.dart';
 import '../widgets/note_card.dart';
 import '../widgets/segmented_battery_bar.dart';
+import '../widgets/symbol_icons.dart';
 import 'appearance/appearance_providers.dart';
 import 'auto_connect_host.dart';
 import 'car_map_card.dart';
@@ -30,10 +31,10 @@ import 'charging_refresh_host.dart';
 import 'home_controls.dart';
 import 'offline_access.dart';
 import 'offline_note.dart';
+import 'tire_card.dart';
 import 'trip_cards.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
-import 'vehicle_info.dart';
 
 /// Aracım ekranı. Şarjdayken özet 60 sn'de bir yenilenir ve her özet şarj
 /// örneği olarak kaydedilir ([ChargingRefreshHost]).
@@ -101,7 +102,10 @@ class _VehicleDetailBody extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _TempLine(label: 'Dış', temp: shown?.outsideTemp),
-                              _TempLine(label: 'Kabin', temp: shown?.insideTemp),
+                              _TempLine(
+                                label: 'Kabin',
+                                temp: shown?.insideTemp,
+                              ),
                             ],
                           ),
                         ),
@@ -184,19 +188,11 @@ class _VehicleDetailBody extends ConsumerWidget {
         ],
 
         const SizedBox(height: 12),
-        ClimateCard(inside: s?.insideTemp, outside: s?.outsideTemp),
-
+        TireCard(summary: s),
+        const SizedBox(height: 12),
+        StatBoxes(summary: shown),
         const SizedBox(height: 12),
         const CarMapCard(),
-        const SizedBox(height: 12),
-        InfoTile(
-          key: const Key('tile_tires'),
-          icon: CupertinoIcons.gauge,
-          color: RowIconColors.route,
-          title: 'Lastikler',
-          subtitle: tiresLine(s),
-          onTap: s == null ? null : () => showTiresSheet(context, s),
-        ),
         if (route?.hasRoute ?? false) ...[
           const SizedBox(height: 12),
           InfoTile(
@@ -208,8 +204,6 @@ class _VehicleDetailBody extends ConsumerWidget {
             onTap: () => context.go(AppRoutes.route),
           ),
         ],
-        const SizedBox(height: 12),
-        StatBoxes(summary: shown),
         const SizedBox(height: 12),
         const TripCard(),
       ],
@@ -334,7 +328,7 @@ class _TempLine extends StatelessWidget {
   }
 }
 
-/// Batarya yüzdesi (sol) + menzil (sağ).
+/// Şimşek + batarya yüzdesi (sol), rota simgesi + menzil (sağ).
 class _EnergyRow extends StatelessWidget {
   const _EnergyRow({required this.summary, required this.charging});
 
@@ -348,78 +342,50 @@ class _EnergyRow extends StatelessWidget {
     final t = context.tokens;
     final soc = summary?.batteryPercent;
     final range = summary?.range;
+    final big = t.bigPercent.copyWith(fontSize: 42);
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.bottomLeft,
-            child: Text.rich(
-          TextSpan(
-            children: [
-              if (soc == null)
-                TextSpan(text: '—', style: t.bigPercent)
-              else
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.baseline,
-                  baseline: TextBaseline.alphabetic,
-                  child: _RollingNumber(
-                    value: soc.toDouble(),
-                    style: t.bigPercent,
-                  ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.bolt,
+                  key: charging ? const Key('charging_bolt') : null,
+                  size: 40,
+                  color: charging ? t.green : t.label,
+                  semanticLabel: charging ? 'Şarj oluyor' : 'Batarya',
                 ),
-              if (soc != null) TextSpan(text: '%', style: t.bigPercentUnit),
-              if (summary?.batteryEnergyKwh case final kwh?)
-                TextSpan(
-                  text: '  ${fmtNum(kwh, digits: 1)} kWh',
-                  style: t.rangeUnit,
-                ),
-              if (charging)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Icon(
-                      CupertinoIcons.bolt_fill,
-                      key: const Key('charging_bolt'),
-                      size: 26,
-                      color: t.green,
-                      semanticLabel: 'Şarj oluyor',
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text.rich(
-              TextSpan(
-                children: [
-                  if (range == null)
-                    TextSpan(text: '—', style: t.rangeValue)
-                  else
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.baseline,
-                      baseline: TextBaseline.alphabetic,
-                      child: _RollingNumber(
-                        value: range.value,
-                        style: t.rangeValue,
-                      ),
-                    ),
-                  if (range != null)
-                    TextSpan(text: ' ${range.unit}', style: t.rangeUnit),
+                const SizedBox(width: 4),
+                if (soc == null)
+                  Text('—', style: big)
+                else ...[
+                  Text('%', style: big),
+                  _RollingNumber(value: soc.toDouble(), style: big),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 2),
-            Text('Tahmini menzil', style: t.rowSub),
-          ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                RouteSymbol(size: 34, color: t.label),
+                const SizedBox(width: 8),
+                if (range == null)
+                  Text('—', style: big)
+                else ...[
+                  _RollingNumber(value: range.value, style: big),
+                  Text(' ${range.unit}', style: big),
+                ],
+              ],
+            ),
+          ),
         ),
       ],
     );
