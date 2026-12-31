@@ -13,6 +13,15 @@ jobs:
         with:
           flutter-version: 3.47.4
           channel: stable
+      - name: Sabit imza anahtarı
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          test -n "$DEBUG_KEYSTORE" || { echo "DEBUG_KEYSTORE adlı secret eksik"; exit 1; }
+          dir="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$dir"
+          echo "$DEBUG_KEYSTORE" | base64 -d > "$dir/debug.keystore"
+          keytool -list -keystore "$dir/debug.keystore" -storepass android | grep -i sha
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
