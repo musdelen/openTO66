@@ -75,7 +75,7 @@ class LinkPill extends ConsumerWidget {
               if (link.busy)
                 CupertinoActivityIndicator(radius: 7, color: color)
               else
-                Icon(CupertinoIcons.bluetooth, size: 14, color: color),
+                Icon(Icons.bluetooth_connected_rounded, size: 16, color: color),
               const SizedBox(width: 6),
               Text(text, style: t.pillLabel.copyWith(color: color)),
             ],
@@ -134,7 +134,7 @@ class ControlPanel extends ConsumerWidget {
             children: [
               _ControlButton(
                 key: const Key('control_unlock'),
-                icon: CupertinoIcons.lock_open_fill,
+                icon: Icons.lock_open_rounded,
                 label: 'Kilidi aç',
                 active: pose.locked == false,
                 activeColor: t.orange,
@@ -143,7 +143,7 @@ class ControlPanel extends ConsumerWidget {
               ),
               _ControlButton(
                 key: const Key('control_lock'),
-                icon: CupertinoIcons.lock_fill,
+                icon: Icons.lock_rounded,
                 label: 'Kilitle',
                 active: pose.locked == true,
                 activeColor: t.green,
@@ -153,8 +153,8 @@ class ControlPanel extends ConsumerWidget {
               _ControlButton(
                 key: const Key('control_trunk'),
                 icon: pose.trunkOpen
-                    ? CupertinoIcons.arrow_down_to_line
-                    : CupertinoIcons.arrow_up_to_line,
+                    ? Icons.luggage_rounded
+                    : Icons.luggage_rounded,
                 label: pose.trunkOpen ? 'Bagajı kapat' : 'Bagajı aç',
                 active: pose.trunkOpen,
                 activeColor: t.blue,
@@ -163,7 +163,7 @@ class ControlPanel extends ConsumerWidget {
               ),
               _ControlButton(
                 key: const Key('control_climate'),
-                icon: CupertinoIcons.wind,
+                icon: Icons.ac_unit_rounded,
                 label: climate.on ? 'Klimayı kapat' : 'Klimayı aç',
                 active: climate.on,
                 activeColor: RowIconColors.climate,
