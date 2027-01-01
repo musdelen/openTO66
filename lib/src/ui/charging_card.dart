@@ -82,6 +82,7 @@ class ChargingCard extends ConsumerWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => context.go('/vehicle/charging'),
         child: GlassCard(
+          radius: 18,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
