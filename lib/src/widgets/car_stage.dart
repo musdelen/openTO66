@@ -79,6 +79,12 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     duration: Duration(milliseconds: ms),
   );
 
+  /// Pull-to-refresh sırasında farları iki kez yakıp söndürür.
+  void flashHeadlights() {
+    if (!mounted || _reduce) return;
+    _flash.forward(from: 0);
+  }
+
   @visibleForTesting
   double get doorsValue => _doors.value;
   @visibleForTesting
