@@ -111,7 +111,7 @@ class _VehicleDetailBodyState extends ConsumerState<_VehicleDetailBody> {
                       Row(
                         children: [
                           Icon(
-                            CupertinoIcons.car_side_fill,
+                            Icons.directions_car_filled,
                             size: 16,
                             color: t.blue,
                           ),
