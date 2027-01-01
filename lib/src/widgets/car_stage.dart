@@ -224,39 +224,44 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
             child: SizedBox(
               height: h,
               child: OverflowBox(
-              minWidth: w,
-              maxWidth: w,
-              minHeight: h,
-              maxHeight: h,
-              child: AnimatedBuilder(
-                animation: _all,
-                builder: (context, _) {
-                  final flash = _flash.value < 1
-                      ? math
-                            .pow(math.sin(_flash.value * 2 * math.pi), 2)
-                            .toDouble()
-                      : 0.0;
-                  if (_hasPhoto) {
-                    return _photo(w, h, math.max(flash, _light.value), t.green);
-                  }
-                  return CustomPaint(
-                    key: const Key('car_stage_canvas'),
-                    size: Size(w, h),
-                    painter: CarPainter(
-                      model: widget.model,
-                      color: widget.color.swatch,
-                      accent: t.green,
-                      doors: _doors.value,
-                      trunk: _trunk.value,
-                      charge: _charge.value,
-                      light: math.max(flash, _light.value),
-                      beam: _light.value,
-                      flow: widget.charging && !_reduce ? _flow.value : null,
-                      dark: t.isDark,
-                    ),
-                  );
-                },
-              ),
+                minWidth: w,
+                maxWidth: w,
+                minHeight: h,
+                maxHeight: h,
+                child: AnimatedBuilder(
+                  animation: _all,
+                  builder: (context, _) {
+                    final flash = _flash.value < 1
+                        ? math
+                              .pow(math.sin(_flash.value * 2 * math.pi), 2)
+                              .toDouble()
+                        : 0.0;
+                    if (_hasPhoto) {
+                      return _photo(
+                        w,
+                        h,
+                        math.max(flash, _light.value),
+                        t.green,
+                      );
+                    }
+                    return CustomPaint(
+                      key: const Key('car_stage_canvas'),
+                      size: Size(w, h),
+                      painter: CarPainter(
+                        model: widget.model,
+                        color: widget.color.swatch,
+                        accent: t.green,
+                        doors: _doors.value,
+                        trunk: _trunk.value,
+                        charge: _charge.value,
+                        light: math.max(flash, _light.value),
+                        beam: _light.value,
+                        flow: widget.charging && !_reduce ? _flow.value : null,
+                        dark: t.isDark,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
