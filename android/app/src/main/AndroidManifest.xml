@@ -32,7 +32,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
     <application
-        android:label="openTO66 Gece"
+        android:label="Togg Gece"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
