@@ -75,6 +75,7 @@ class TireCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: s == null ? null : () => showTiresSheet(context, s),
       child: GlassCard(
+        radius: 18,
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
         child: Row(
           children: [
