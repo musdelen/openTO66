@@ -48,10 +48,18 @@ class VehicleDetailScreen extends StatelessWidget {
   );
 }
 
-class _VehicleDetailBody extends ConsumerWidget {
+class _VehicleDetailBody extends ConsumerStatefulWidget {
   const _VehicleDetailBody();
 
-  Future<void> _refresh(WidgetRef ref) async {
+  @override
+  ConsumerState<_VehicleDetailBody> createState() => _VehicleDetailBodyState();
+}
+
+class _VehicleDetailBodyState extends ConsumerState<_VehicleDetailBody> {
+  final _carStageKey = GlobalKey<CarStageState>();
+
+  Future<void> _refresh() async {
+    _carStageKey.currentState?.flashHeadlights();
     ref.invalidate(vehicleSummaryProvider);
     ref.invalidate(otaStatusProvider);
     ref.invalidate(climateStatusProvider);
@@ -66,7 +74,7 @@ class _VehicleDetailBody extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = context.tokens;
     final summaryAsync = ref.watch(vehicleSummaryProvider);
     final s = summaryAsync.valueOrNull;
@@ -85,7 +93,7 @@ class _VehicleDetailBody extends ConsumerWidget {
 
     return ScreenScaffold(
       showNav: false,
-      onRefresh: () => _refresh(ref),
+      onRefresh: _refresh,
       children: [
         // --- Başlık: ad, veri tazeliği ve bağlantı ---
         Padding(
@@ -126,6 +134,7 @@ class _VehicleDetailBody extends ConsumerWidget {
           ),
         ),
         CarStage(
+          key: _carStageKey,
           model: model,
           color: color,
           pose: ref.watch(carPoseProvider),
