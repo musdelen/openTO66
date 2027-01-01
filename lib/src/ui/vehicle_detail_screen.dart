@@ -99,36 +99,44 @@ class _VehicleDetailBodyState extends ConsumerState<_VehicleDetailBody> {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Aracım', style: t.h3),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _TempLine(label: 'Dış', temp: shown?.outsideTemp),
-                              _TempLine(
-                                label: 'Kabin',
-                                temp: shown?.insideTemp,
-                              ),
-                            ],
+                child: GlassCard(
+                  radius: 18,
+                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            CupertinoIcons.car_side_fill,
+                            size: 16,
+                            color: t.blue,
                           ),
-                        ),
+                          const SizedBox(width: 7),
+                          Text('Aracım', style: t.h3),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 4,
+                        children: [
+                          _TempLine(label: 'Dış', temp: shown?.outsideTemp),
+                          _TempLine(label: 'Kabin', temp: shown?.insideTemp),
+                        ],
+                      ),
+                      if (shown != null) ...[
+                        const SizedBox(height: 5),
+                        _LastDataLine(summary: shown, now: now),
                       ],
-                    ),
-                    if (shown != null) ...[
-                      const SizedBox(height: 2),
-                      _LastDataLine(summary: shown, now: now),
                     ],
-                  ],
+                  ),
                 ),
               ),
+              const SizedBox(width: 10),
               const LinkPill(),
             ],
           ),
