@@ -76,7 +76,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
   double get _arrivalDoorValue {
     final v = _arrivalDoors.value;
     if (v < .35) {
-      return Curves.easeOutBack.transform(v / .35).clamp(0.0, 1.0);
+      return Curves.easeOutBack.transform(v / .35).clamp(0.0, 1.0).toDouble();
     }
     if (v < .60) return 1;
     return 1 - Curves.easeInOut.transform((v - .60) / .40);
@@ -278,7 +278,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                       );
                     }
                     final drive = Curves.easeOutCubic.transform(
-                      _enter.value.clamp(0.0, 1.0),
+                      _enter.value.clamp(0.0, 1.0).toDouble(),
                     );
                     return Transform.translate(
                       offset: Offset(-(1 - drive) * w * .7, 0),
