@@ -269,6 +269,17 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                               .pow(math.sin(_flash.value * 2 * math.pi), 2)
                               .toDouble()
                         : 0.0;
+                    final arrivalBlink =
+                        _enter.value > .65 && _enter.value < 1
+                        ? math
+                              .pow(
+                                math.sin(
+                                  (_enter.value - .65) / .35 * 2 * math.pi,
+                                ),
+                                2,
+                              )
+                              .toDouble()
+                        : 0.0;
                     if (_hasPhoto && !_arrivalActive) {
                       return _photo(
                         w,
@@ -298,7 +309,10 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                             ),
                             trunk: _trunk.value,
                             charge: _charge.value,
-                            light: math.max(flash, _light.value),
+                            light: math.max(
+                              math.max(flash, arrivalBlink),
+                              _light.value,
+                            ),
                             beam: _light.value,
                             flow: widget.charging && !_reduce
                                 ? _flow.value
