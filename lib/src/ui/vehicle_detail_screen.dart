@@ -19,6 +19,7 @@ import '../cloud/models.dart';
 import '../router/app_router.dart';
 import '../theme/app_theme.dart';
 import '../widgets/car_stage.dart';
+import '../widgets/glass_card.dart';
 import '../widgets/note_card.dart';
 import '../widgets/segmented_battery_bar.dart';
 import '../widgets/symbol_icons.dart';
@@ -95,6 +96,8 @@ class _VehicleDetailBody extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text('Aracım', style: t.h3),
+                    const SizedBox(height: 5),
                     Row(
                       children: [
                         Flexible(
@@ -135,27 +138,30 @@ class _VehicleDetailBody extends ConsumerWidget {
             key: const Key('energy_block'),
             behavior: HitTestBehavior.opaque,
             onTap: () => context.go(AppRoutes.charging),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _EnergyRow(summary: shown, charging: charging),
-                const SizedBox(height: 10),
-                SegmentedBatteryBar(
-                  percent: shown?.batteryPercent,
-                  charging: charging,
-                ),
-                const SizedBox(height: 8),
-                if (phase == ChargePhase.none &&
-                    (s != null || !summaryAsync.hasError)) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _MetaLine(
-                      summary: s,
-                      loading: summaryAsync.isLoading,
-                    ),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _EnergyRow(summary: shown, charging: charging),
+                  const SizedBox(height: 12),
+                  SegmentedBatteryBar(
+                    percent: shown?.batteryPercent,
+                    charging: charging,
                   ),
+                  const SizedBox(height: 8),
+                  if (phase == ChargePhase.none &&
+                      (s != null || !summaryAsync.hasError)) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _MetaLine(
+                        summary: s,
+                        loading: summaryAsync.isLoading,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
 
