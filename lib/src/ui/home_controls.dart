@@ -126,57 +126,59 @@ class ControlPanel extends ConsumerWidget {
     };
 
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(8, 14, 8, 2),
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _ControlButton(
                 key: const Key('control_lock'),
-                symbol: (c) => Icon(
-                  pose.locked == false
-                      ? CupertinoIcons.lock_open
-                      : CupertinoIcons.lock,
-                  size: 34,
-                  color: c,
-                ),
-                label: switch (pose.locked) {
-                  true => 'Kilitli',
-                  false => 'Kilit açık',
-                  null => 'Kilit',
-                },
-                faded: pose.locked == null,
+                symbol: (c) => Icon(CupertinoIcons.lock, size: 32, color: c),
+                label: 'Kilitle',
+                subtitle: 'Basılı tut',
+                active: pose.locked == true,
+                activeColor: _cyan,
+                busy: quick.running(CarCommand.doorClose),
+                onLongPress: quick.busy ? null : () => send(CarCommand.doorClose),
+              ),
+              const SizedBox(width: 8),
+              _ControlButton(
+                key: const Key('control_unlock'),
+                symbol: (c) => Icon(CupertinoIcons.lock_open, size: 32, color: c),
+                label: 'Kilidi Aç',
+                subtitle: 'Basılı tut',
                 active: pose.locked == false,
                 activeColor: _amber,
-                busy:
-                    quick.running(CarCommand.doorOpen) ||
-                    quick.running(CarCommand.doorClose),
-                // Durum bilinmiyorsa yalnızca güvenli yön: kilitle.
-                onLongPress: quick.busy
+                faded: pose.locked != true,
+                busy: quick.running(CarCommand.doorOpen),
+                onLongPress: quick.busy || pose.locked != true
                     ? null
-                    : () => send(
-                        pose.locked == true
-                            ? CarCommand.doorOpen
-                            : CarCommand.doorClose,
-                      ),
+                    : () => send(CarCommand.doorOpen),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
               _ControlButton(
                 key: const Key('control_trunk'),
                 symbol: (c) => CarSideSymbol(open: pose.trunkOpen, color: c),
-                label: pose.trunkOpen ? 'Bagaj açık' : 'Bagaj kapalı',
+                label: 'Bagaj',
+                subtitle: pose.trunkOpen ? 'Açık · basılı tut' : 'Kapalı · basılı tut',
                 active: pose.trunkOpen,
                 activeColor: _amber,
                 busy: quick.running(trunk),
                 onLongPress: quick.busy ? null : () => send(trunk),
               ),
+              const SizedBox(width: 8),
               _ControlButton(
                 key: const Key('control_climate'),
                 symbol: (c) => FanSymbol(on: climate.on, color: c),
-                label: climate.on
-                    ? 'Klima açık · ${climate.target.round()}°'
-                    : 'Klima ${climate.target.round()}°',
+                label: 'Klima',
+                subtitle: climate.on
+                    ? 'Açık · ${climate.target.round()}°'
+                    : '${climate.target.round()}° · sıcaklık ayarı',
                 faded: climate.reported == null && climate.requested == null,
                 active: climate.on,
                 activeColor: _cyan,
@@ -253,6 +255,7 @@ class ControlPanel extends ConsumerWidget {
 }
 
 const _amber = Color(0xFFFF8A00);
+const _cyan = Color(0xFF00BCE8);const _amber = Color(0xFFFF8A00);
 const _cyan = Color(0xFF00BCE8);
 
 class _ControlButton extends StatefulWidget {
@@ -260,6 +263,7 @@ class _ControlButton extends StatefulWidget {
     super.key,
     required this.symbol,
     required this.label,
+    required this.subtitle,
     required this.active,
     required this.activeColor,
     required this.busy,
@@ -270,6 +274,7 @@ class _ControlButton extends StatefulWidget {
 
   final Widget Function(Color color) symbol;
   final String label;
+  final String subtitle;
   final bool active;
   final Color activeColor;
   final bool busy;
@@ -296,7 +301,7 @@ class _ControlButtonState extends State<_ControlButton> {
     return Expanded(
       child: Semantics(
         button: true,
-        label: w.label,
+        label: '${w.label}, ${w.subtitle}',
         onTap: w.onTap,
         onLongPress: w.onLongPress,
         excludeSemantics: true,
@@ -310,57 +315,95 @@ class _ControlButtonState extends State<_ControlButton> {
           onLongPress: w.onLongPress,
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 180),
-            opacity: w.faded && !w.busy ? .55 : 1,
-            child: Column(
-              children: [
-                AnimatedScale(
-                  scale: _down ? .9 : 1,
-                  duration: const Duration(milliseconds: 250),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    width: 82,
-                    height: 82,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: w.active
-                            ? [
-                                Color.lerp(w.activeColor, Colors.black, .35)!,
-                                w.activeColor,
-                              ]
-                            : const [Color(0xFF0D1830), Color(0xFF16233F)],
-                      ),
-                      border: Border.all(
-                        width: 2,
+            opacity: w.faded && !w.busy ? .62 : 1,
+            child: AnimatedScale(
+              scale: _down ? .98 : 1,
+              duration: const Duration(milliseconds: 120),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                height: 112,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: w.active
+                        ? [
+                            w.activeColor.withValues(alpha: .28),
+                            const Color(0xFF101D35),
+                          ]
+                        : const [
+                            Color(0xFF172943),
+                            Color(0xFF0D192D),
+                          ],
+                  ),
+                  border: Border.all(
+                    color: w.active
+                        ? w.activeColor.withValues(alpha: .8)
+                        : t.buttonStroke,
+                    width: 1,
+                  ),
+                  boxShadow: w.active
+                      ? [
+                          BoxShadow(
+                            color: w.activeColor.withValues(alpha: .22),
+                            blurRadius: 16,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 62,
+                      height: 62,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
                         color: w.active
-                            ? Color.lerp(w.activeColor, Colors.white, .35)!
-                            : t.buttonStroke,
+                            ? w.activeColor.withValues(alpha: .18)
+                            : const Color(0xFF0B1930),
+                        border: Border.all(
+                          color: w.active
+                              ? w.activeColor.withValues(alpha: .75)
+                              : t.buttonStroke,
+                          width: 1.4,
+                        ),
                       ),
-                      boxShadow: w.active
-                          ? [
-                              BoxShadow(
-                                color: w.activeColor.withValues(alpha: .65),
-                                blurRadius: 18,
-                              ),
-                            ]
-                          : null,
+                      child: w.busy
+                          ? CupertinoActivityIndicator(radius: 13, color: fg)
+                          : w.symbol(fg),
                     ),
-                    child: w.busy
-                        ? CupertinoActivityIndicator(radius: 13, color: fg)
-                        : w.symbol(fg),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            w.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.rowTitle.copyWith(
+                              color: t.label,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            w.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.rowSub.copyWith(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 9),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    w.label,
-                    maxLines: 1,
-                    style: t.quickLabel.copyWith(fontSize: 14, color: t.label),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
