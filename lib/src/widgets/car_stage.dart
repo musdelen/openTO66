@@ -205,9 +205,19 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
         return Semantics(
           image: true,
           label: _label,
-          child: SizedBox(
-            height: h,
-            child: OverflowBox(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.055)),
+              gradient: const RadialGradient(
+                center: Alignment(0, 0.55),
+                radius: 0.82,
+                colors: [Color(0x3025C6DA), Color(0x00101828)],
+              ),
+            ),
+            child: SizedBox(
+              height: h,
+              child: OverflowBox(
               minWidth: w,
               maxWidth: w,
               minHeight: h,
@@ -240,6 +250,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                     ),
                   );
                 },
+              ),
               ),
             ),
           ),
