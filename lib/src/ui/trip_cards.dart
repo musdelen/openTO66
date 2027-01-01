@@ -226,7 +226,7 @@ class _TripCardState extends ConsumerState<TripCard> {
           ),
           const SizedBox(height: 14),
           SizedBox(
-            height: 112,
+            height: 142,
             child: PageView.builder(
               controller: _pages,
               itemCount: _titles.length,
@@ -246,16 +246,31 @@ class _TripCardState extends ConsumerState<TripCard> {
                     ),
                   );
                 }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                return Column(
                   children: [
-                    _value(t, 'Toplam\nMesafe', trip.distanceKm, 'km'),
-                    _value(t, 'Ortalama\nhız', trip.avgSpeedKmh, 'km/sa'),
-                    _value(
-                      t,
-                      'Ortalama\ntüketim',
-                      trip.avgConsumptionRaw,
-                      'kWh/100 km',
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _value(t, 'Mesafe', trip.distanceKm, 'km'),
+                          _value(t, 'Ortalama hız', trip.avgSpeedKmh, 'km/sa'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _value(
+                            t,
+                            'Ortalama tüketim',
+                            trip.avgConsumptionRaw,
+                            'kWh/100 km',
+                          ),
+                          _durationValue(t, trip.duration),
+                        ],
+                      ),
                     ),
                   ],
                 );
@@ -275,14 +290,43 @@ class _TripCardState extends ConsumerState<TripCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: t.body),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             v == null ? '—' : fmtNum(v),
-            style: t.rowTitle.copyWith(fontSize: 24),
+            style: t.rowTitle.copyWith(fontSize: 21),
           ),
           Text(unit, style: t.rowSub),
         ],
       ),
     ),
   );
+
+  Widget _durationValue(AppTokens t, Duration? duration) {
+    String value = '—';
+    if (duration != null) {
+      final hours = duration.inHours;
+      final minutes = duration.inMinutes.remainder(60);
+      final seconds = duration.inSeconds.remainder(60);
+      value = hours > 0
+          ? '$hours sa ${minutes.toString().padLeft(2, '0')} dk'
+          : duration.inMinutes > 0
+              ? '$minutes dk'
+              : '$seconds sn';
+    }
+    return Expanded(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Süre', style: t.body),
+            const SizedBox(height: 4),
+            Text(value, style: t.rowTitle.copyWith(fontSize: 21)),
+            Text('Toplam süre', style: t.rowSub),
+          ],
+        ),
+      ),
+    );
+  }
 }
