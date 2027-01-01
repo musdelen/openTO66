@@ -255,7 +255,6 @@ class ControlPanel extends ConsumerWidget {
 }
 
 const _amber = Color(0xFFFF8A00);
-const _cyan = Color(0xFF00BCE8);const _amber = Color(0xFFFF8A00);
 const _cyan = Color(0xFF00BCE8);
 
 class _ControlButton extends StatefulWidget {
