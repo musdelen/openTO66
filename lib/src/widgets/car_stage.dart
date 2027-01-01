@@ -57,6 +57,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   /// Sahneye giriş: araç kayarak gelir, farlar iki kez yanar; 1 → bitti.
   late final _enter = _controller(1800)..value = 1;
+  late final _arrivalDoors = _controller(1500)..value = 1;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
@@ -65,10 +66,33 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     _flash,
     _flow,
     _enter,
+    _arrivalDoors,
   ]);
 
   bool _reduce = false;
   bool _started = false;
+  bool _arrivalActive = false;
+
+  double get _arrivalDoorValue {
+    final v = _arrivalDoors.value;
+    if (v < .35) {
+      return Curves.easeOutBack.transform(v / .35).clamp(0.0, 1.0);
+    }
+    if (v < .60) return 1;
+    return 1 - Curves.easeInOut.transform((v - .60) / .40);
+  }
+
+  void _playArrival() {
+    if (_reduce || !mounted) return;
+    _enter.forward(from: 0).whenComplete(() {
+      if (!mounted) return;
+      setState(() => _arrivalActive = true);
+      _arrivalDoors.forward(from: 0).whenComplete(() {
+        if (!mounted) return;
+        setState(() => _arrivalActive = false);
+      });
+    });
+  }
 
   /// Fotoğrafı olan tek seçim: gri SUV. Diğerleri çizimle gösterilir.
   bool get _hasPhoto =>
@@ -101,8 +125,8 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     _sync(animate: _started && !_reduce);
     if (_reduce) {
       _enter.value = 1;
-    } else if (!_started && _hasPhoto) {
-      _enter.forward(from: 0);
+    } else if (!_started) {
+      _playArrival();
     }
     _started = true;
   }
@@ -147,7 +171,16 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    for (final c in [_doors, _trunk, _charge, _light, _flash, _flow, _enter]) {
+    for (final c in [
+      _doors,
+      _trunk,
+      _charge,
+      _light,
+      _flash,
+      _flow,
+      _enter,
+      _arrivalDoors,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -236,7 +269,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                               .pow(math.sin(_flash.value * 2 * math.pi), 2)
                               .toDouble()
                         : 0.0;
-                    if (_hasPhoto) {
+                    if (_hasPhoto && !_arrivalActive) {
                       return _photo(
                         w,
                         h,
@@ -244,20 +277,35 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                         t.green,
                       );
                     }
-                    return CustomPaint(
-                      key: const Key('car_stage_canvas'),
-                      size: Size(w, h),
-                      painter: CarPainter(
-                        model: widget.model,
-                        color: widget.color.swatch,
-                        accent: t.green,
-                        doors: _doors.value,
-                        trunk: _trunk.value,
-                        charge: _charge.value,
-                        light: math.max(flash, _light.value),
-                        beam: _light.value,
-                        flow: widget.charging && !_reduce ? _flow.value : null,
-                        dark: t.isDark,
+                    final drive = Curves.easeOutCubic.transform(
+                      _enter.value.clamp(0.0, 1.0),
+                    );
+                    return Transform.translate(
+                      offset: Offset(-(1 - drive) * w * .7, 0),
+                      child: Transform.scale(
+                        scale: .8 + .2 * drive,
+                        alignment: Alignment.bottomCenter,
+                        child: CustomPaint(
+                          key: const Key('car_stage_canvas'),
+                          size: Size(w, h),
+                          painter: CarPainter(
+                            model: widget.model,
+                            color: widget.color.swatch,
+                            accent: t.green,
+                            doors: math.max(
+                              _doors.value,
+                              _arrivalActive ? _arrivalDoorValue : 0,
+                            ),
+                            trunk: _trunk.value,
+                            charge: _charge.value,
+                            light: math.max(flash, _light.value),
+                            beam: _light.value,
+                            flow: widget.charging && !_reduce
+                                ? _flow.value
+                                : null,
+                            dark: t.isDark,
+                          ),
+                        ),
                       ),
                     );
                   },
