@@ -180,7 +180,7 @@ class _TripCardState extends ConsumerState<TripCard> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 CupertinoIcons.location_north_line,
                 size: 22,
                 color: t.blue,
