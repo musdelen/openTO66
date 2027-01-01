@@ -13,8 +13,6 @@ import '../widgets/glass_card.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
 
-const _turquoise = Color(0xFF16BFC4);
-
 /// Sunucudaki `lastTripInfo` altındaki bütün yolculuk özetleri (ad → özet).
 final tripPagesProvider = FutureProvider.autoDispose<Map<String, TripInfo>>((
   ref,
@@ -109,11 +107,12 @@ class _StatBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return GlassCard(
+      radius: 18,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 28, color: _turquoise),
+          Icon(icon, size: 28, color: t.blue),
           const SizedBox(height: 10),
           Text(label, style: t.body.copyWith(fontSize: 16)),
           const SizedBox(height: 10),
@@ -184,7 +183,7 @@ class _TripCardState extends ConsumerState<TripCard> {
               const Icon(
                 CupertinoIcons.location_north_line,
                 size: 22,
-                color: _turquoise,
+                color: t.blue,
               ),
               const SizedBox(width: 10),
               Text('Yolculuk Verileri', style: t.body.copyWith(fontSize: 18)),
@@ -209,14 +208,14 @@ class _TripCardState extends ConsumerState<TripCard> {
                           child: Text(
                             _titles[i],
                             style: i == _page
-                                ? t.rowSub.copyWith(color: _turquoise)
+                                ? t.rowSub.copyWith(color: t.blue)
                                 : t.rowSub,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Container(
                           height: 2,
-                          color: i == _page ? _turquoise : t.track,
+                          color: i == _page ? t.blue : t.track,
                         ),
                       ],
                     ),
