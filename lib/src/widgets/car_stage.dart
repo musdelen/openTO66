@@ -65,8 +65,8 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   /// Sahneye geliş: araç uzaktan sürerek gelir, farlar yanar; 1 → bitti.
   late final _enter = _controller(_totalMs)..value = 1;
-  static const _driveMs = 1500;
-  static const _totalMs = 2220;
+  static const _driveMs = 1000;
+  static const _totalMs = 1720;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
@@ -205,13 +205,13 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
   Widget _photo(double w, double h, double light, Color accent) {
     final ms = _enter.value * _totalMs;
     final p = (ms / _driveMs).clamp(0.0, 1.0);
-    final e = 1 - math.pow(1 - p, 2.4).toDouble();
+    final e = 1 - math.pow(1 - p, 1.7).toDouble();
     final lamp = p < 1 ? 0.0 : _lamp(ms - _driveMs);
     final front = _front;
     final bob = math.sin(p * 38) * w * .004 * (1 - p);
     // Burnunun baktığı yöne doğru sürer.
     final offset = front
-        ? Offset(-(1 - e) * w * .36, -(1 - e) * w * .32 + bob)
+        ? Offset(-(1 - e) * w * .43, -(1 - e) * w * .40 + bob)
         : Offset(-(1 - e) * w * .70, bob);
     final scale = front ? .18 + .82 * e : .3 + .7 * e;
     final charge =
