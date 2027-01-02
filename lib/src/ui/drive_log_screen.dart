@@ -75,7 +75,7 @@ class _DriveLogScreenState extends ConsumerState<DriveLogScreen> {
     if (isDrive) {
       final view = _DriveLogView.build(context, ref);
       return ScreenScaffold(
-        tabTitle: 'Seyahatname',
+        tabTitle: 'Seyahat',
         onRefresh: () {
           ref.invalidate(latestJourneyProvider);
           return ref.refresh(driveOverviewProvider.future);
@@ -92,7 +92,7 @@ class _DriveLogScreenState extends ConsumerState<DriveLogScreen> {
     }
     final view = _NavView.build(context, ref);
     return ScreenScaffold(
-      tabTitle: 'Seyahatname',
+      tabTitle: 'Seyahat',
       onRefresh: () => ref.refresh(navJourneysProvider.future),
       slivers: view.slivers,
       children: [...header, ...view.children],

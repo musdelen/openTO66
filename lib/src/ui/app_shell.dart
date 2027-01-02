@@ -37,7 +37,7 @@ const appTabs = [
   AppTab('car', 'Araç', CupertinoIcons.car_detailed, 'assets/cars/simge_ev.png'),
   AppTab('charge', 'Şarj', CupertinoIcons.bolt_fill, 'assets/cars/simge_sutun.png'),
   AppTab('route', 'Rota', CupertinoIcons.location_north_fill, 'assets/cars/simge_igne.png'),
-  AppTab('trips', 'Seyahatname', Icons.route),
+  AppTab('trips', 'Seyahat', Icons.route),
   AppTab('more', 'Diğer', CupertinoIcons.square_grid_2x2_fill, 'assets/cars/simge_nokta.png'),
 ];
 
@@ -163,9 +163,7 @@ class GlassTabBar extends StatelessWidget {
               child: Row(
                 children: [
                   for (final (i, tab) in appTabs.indexed)
-                    // Uzun ad küçülmesin diye Seyahatname daha geniş.
                     Expanded(
-                      flex: tab.id == 'trips' ? 14 : 10,
                       child: _TabItem(
                         key: Key('tab_${tab.id}'),
                         tab: tab,
