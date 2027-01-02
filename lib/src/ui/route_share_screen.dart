@@ -87,7 +87,7 @@ class _RouteShareScreenState extends ConsumerState<RouteShareScreen> {
               const SizedBox(height: 2),
               Text(
                 defaultTargetPlatform == TargetPlatform.android
-                    ? 'Haritada Paylaş\'a dokunup openTO66\'yı seçin ya da '
+                    ? 'Haritada Paylaş\'a dokunup T10X’im\'i seçin ya da '
                           'bağlantıyı buraya yapıştırın.'
                     : 'Haritada yeri paylaşıp bağlantıyı kopyalayın, sonra '
                           'buraya yapıştırın.',

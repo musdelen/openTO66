@@ -619,9 +619,9 @@ class VehicleLinkController extends StateNotifier<VehicleLinkState> {
       case BlePermission.permanentlyDenied:
         throw _LinkFailure(
           defaultTargetPlatform == TargetPlatform.iOS
-              ? 'Bluetooth izni kapalı. Ayarlar > openTO66 bölümünden '
+              ? 'Bluetooth izni kapalı. Ayarlar > T10X’im bölümünden '
                     'Bluetooth\'u açın.'
-              : 'Bluetooth izni kapalı. Telefon ayarlarında openTO66 için '
+              : 'Bluetooth izni kapalı. Telefon ayarlarında T10X’im için '
                     '"Yakındaki cihazlar" iznini açın.',
         );
       case BlePermission.bluetoothOff:

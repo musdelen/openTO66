@@ -32,7 +32,7 @@ String widgetHelpText(TargetPlatform platform) {
   final how = platform == TargetPlatform.iOS
       ? "Ana ekranda boş bir yere uzun basın › + › openTO66. Kilit "
             "ekranı için kilit ekranına uzun basıp Özelleştir › Widget ekle."
-      : "Ana ekranda boş bir yere uzun basın › Widget'lar › openTO66 "
+      : "Ana ekranda boş bir yere uzun basın › Widget'lar › T10X’im "
             "(küçük 2×2 ve orta 4×2).";
   return "$how Widget yalnızca gösterir ve dokununca uygulamayı açar. "
       "Uygulama açıldığında ve arka plan kontrollerinde güncellenir; "

@@ -46,13 +46,13 @@ class LoginScreen extends ConsumerWidget {
                     CarStage(model: model, color: color),
                     const SizedBox(height: 18),
                     Text(
-                      'openTO66',
+                      'T10X’im',
                       textAlign: TextAlign.center,
                       style: t.largeTitle,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Kendi aracın için bağımsız istemci',
+                      'Gayriresmi · bağımsız istemci',
                       textAlign: TextAlign.center,
                       style: t.bodySecondary,
                     ),

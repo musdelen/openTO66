@@ -29,7 +29,9 @@ class SplashScreen extends ConsumerWidget {
             children: [
               CarStage(model: model, color: color),
               const SizedBox(height: 28),
-              Text('openTO66', style: t.largeTitle),
+              Text('T10X’im', style: t.largeTitle),
+              const SizedBox(height: 4),
+              Text('Gayriresmi', style: t.rowSub),
               const SizedBox(height: 22),
               const CupertinoActivityIndicator(radius: 12),
             ],

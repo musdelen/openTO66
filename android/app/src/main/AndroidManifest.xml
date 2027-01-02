@@ -32,7 +32,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
     <application
-        android:label="openTO66"
+        android:label="T10X’im"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
