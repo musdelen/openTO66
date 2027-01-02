@@ -65,8 +65,8 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   /// Sahneye geliş: araç uzaktan sürerek gelir, farlar yanar; 1 → bitti.
   late final _enter = _controller(_totalMs)..value = 1;
-  static const _driveMs = 2000;
-  static const _totalMs = 2720;
+  static const _driveMs = 1000;
+  static const _totalMs = 1720;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
