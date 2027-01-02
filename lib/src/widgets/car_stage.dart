@@ -211,9 +211,9 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     final bob = math.sin(p * 38) * w * .004 * (1 - p);
     // Burnunun baktığı yöne doğru sürer.
     final offset = front
-        ? Offset(-(1 - e) * w * .40, -(1 - e) * w * .36 + bob)
+        ? Offset(-(1 - e) * w * .36, -(1 - e) * w * .32 + bob)
         : Offset(-(1 - e) * w * .70, bob);
-    final scale = front ? .082 + .918 * e : .3 + .7 * e;
+    final scale = front ? .25 + .75 * e : .3 + .7 * e;
     final charge =
         _charge.value *
         (widget.charging && !_reduce
@@ -243,7 +243,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
     return Opacity(
       key: const Key('car_stage_canvas'),
-      opacity: (.6 + p / .5).clamp(0.0, 1.0),
+      opacity: (.85 + p).clamp(0.0, 1.0),
       child: Transform.translate(
         offset: offset,
         child: Transform.scale(
