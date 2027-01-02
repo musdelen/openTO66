@@ -65,8 +65,8 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   /// Sahneye geliş: araç uzaktan sürerek gelir, farlar yanar; 1 → bitti.
   late final _enter = _controller(_totalMs)..value = 1;
-  static const _driveMs = 1000;
-  static const _totalMs = 1720;
+  static const _driveMs = 1500;
+  static const _totalMs = 2220;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
@@ -213,7 +213,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     final offset = front
         ? Offset(-(1 - e) * w * .36, -(1 - e) * w * .32 + bob)
         : Offset(-(1 - e) * w * .70, bob);
-    final scale = front ? .25 + .75 * e : .3 + .7 * e;
+    final scale = front ? .18 + .82 * e : .3 + .7 * e;
     final charge =
         _charge.value *
         (widget.charging && !_reduce
