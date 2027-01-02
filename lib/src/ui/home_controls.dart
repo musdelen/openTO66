@@ -161,7 +161,6 @@ class ControlPanel extends ConsumerWidget {
               _ControlButton(
                 key: const Key('control_trunk'),
                 symbol: (c) => _Simge('bagaj', color: c, size: 52),
-                idleColor: Colors.white,
                 label: pose.trunkOpen ? 'Bagaj açık' : 'Bagaj kapalı',
                 active: pose.trunkOpen,
                 activeColor: _amber,

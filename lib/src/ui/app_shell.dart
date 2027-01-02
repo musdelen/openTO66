@@ -163,7 +163,9 @@ class GlassTabBar extends StatelessWidget {
               child: Row(
                 children: [
                   for (final (i, tab) in appTabs.indexed)
+                    // Uzun ad küçülmesin diye Seyahatname daha geniş.
                     Expanded(
+                      flex: tab.id == 'trips' ? 14 : 10,
                       child: _TabItem(
                         key: Key('tab_${tab.id}'),
                         tab: tab,
@@ -222,9 +224,12 @@ class _TabItem extends StatelessWidget {
                     horizontal: 13,
                     vertical: 2,
                   ),
-                  child: asset == null
-                      ? Icon(tab.icon, size: 26, color: color)
-                      : ImageIcon(AssetImage(asset), size: 26, color: color),
+                  child: Transform.scale(
+                    scaleX: 1.35,
+                    child: asset == null
+                        ? Icon(tab.icon, size: 26, color: color)
+                        : ImageIcon(AssetImage(asset), size: 26, color: color),
+                  ),
                 ),
                 if (badge != null)
                   Positioned(

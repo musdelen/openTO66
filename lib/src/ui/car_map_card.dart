@@ -193,6 +193,14 @@ class _StreetMap extends StatelessWidget {
   static const _zoom = 16;
   static const _tile = 256.0;
 
+  /// Açık renkli haritayı koyu laciverte çevirir (parlaklık ters yüz edilir).
+  static const _night = ColorFilter.matrix(<double>[
+    -.170, -.572, -.058, 0, 214, //
+    -.181, -.608, -.061, 0, 237, //
+    -.202, -.679, -.069, 0, 284, //
+    0, 0, 0, 1, 0, //
+  ]);
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
@@ -208,7 +216,7 @@ class _StreetMap extends StatelessWidget {
       final top = y - c.maxHeight / 2;
       return Stack(
         children: [
-          Positioned.fill(child: Container(color: const Color(0xFFE8E6E1))),
+          Positioned.fill(child: Container(color: const Color(0xFF172238))),
           for (
             var i = (left / _tile).floor();
             i <= ((left + c.maxWidth) / _tile).floor();
@@ -224,12 +232,15 @@ class _StreetMap extends StatelessWidget {
                 top: j * _tile - top,
                 width: _tile,
                 height: _tile,
-                child: Image.network(
-                  'https://tile.openstreetmap.org/$_zoom/$i/$j.png',
-                  headers: const {
-                    'User-Agent': 'opento66-kisisel (dev.opento66.app)',
-                  },
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                child: ColorFiltered(
+                  colorFilter: _night,
+                  child: Image.network(
+                    'https://tile.openstreetmap.org/$_zoom/$i/$j.png',
+                    headers: const {
+                      'User-Agent': 'opento66-kisisel (dev.opento66.app)',
+                    },
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
                 ),
               ),
           // Araç tam ortada.
@@ -248,7 +259,7 @@ class _StreetMap extends StatelessWidget {
             bottom: 2,
             child: Text(
               '© OpenStreetMap',
-              style: TextStyle(fontSize: 8, color: Color(0xFF333333)),
+              style: TextStyle(fontSize: 8, color: Color(0xFFC8D4EB)),
             ),
           ),
         ],
