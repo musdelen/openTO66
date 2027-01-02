@@ -64,13 +64,13 @@ class CarColorSpec {
 }
 
 const List<CarColorSpec> _suvColors = [
-  CarColorSpec('gri', 'Gri', Color(0xFF83858A)),
-  CarColorSpec('siyah', 'Siyah', Color(0xFF16171A)),
-  CarColorSpec('beyaz', 'Beyaz', Color(0xFFE4E6E8)),
-  CarColorSpec('lacivert', 'Lacivert', Color(0xFF1D3653)),
-  CarColorSpec('kirmizi', 'Kırmızı', Color(0xFF7E1B20)),
-  CarColorSpec('yesil', 'Yeşil', Color(0xFF1E4A40)),
-  CarColorSpec('bej', 'Bej', Color(0xFF9E8877)),
+  CarColorSpec('gri', 'Kula', Color(0xFF83858A)),
+  CarColorSpec('siyah', 'Oltu', Color(0xFF16171A)),
+  CarColorSpec('beyaz', 'Pamukkale', Color(0xFFE4E6E8)),
+  CarColorSpec('lacivert', 'Gemlik', Color(0xFF1D3653)),
+  CarColorSpec('kirmizi', 'Anadolu', Color(0xFF7E1B20)),
+  CarColorSpec('yesil', 'Ayder', Color(0xFF1E4A40)),
+  CarColorSpec('bej', 'Kapadokya', Color(0xFF9E8877)),
 ];
 
 const List<CarColorSpec> _sedanColors = [

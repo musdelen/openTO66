@@ -24,7 +24,6 @@ import '../widgets/grouped_list.dart';
 import '../widgets/hold_bar.dart';
 import '../widgets/pairing_code_card.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/symbol_icons.dart';
 import 'car_finder.dart';
 import 'car_pose.dart';
 import 'climate_control.dart';
@@ -43,7 +42,7 @@ class LinkPill extends ConsumerWidget {
     final t = context.tokens;
     final link = ref.watch(vehicleLinkProvider);
     final (String text, Color color) = link.connected
-        ? ('Bağlı', t.green)
+        ? ('Bağlı', _mavi)
         : link.busy
         ? ('Bağlanıyor', t.orange)
         : ('Bağlan', t.blue);
@@ -125,8 +124,8 @@ class ControlPanel extends ConsumerWidget {
       _ => quick.command == null ? null : 'Araca iletiliyor…',
     };
 
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(8, 14, 8, 2),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -135,11 +134,8 @@ class ControlPanel extends ConsumerWidget {
             children: [
               _ControlButton(
                 key: const Key('control_lock'),
-                symbol: (c) => Icon(
-                  pose.locked == false
-                      ? CupertinoIcons.lock_open
-                      : CupertinoIcons.lock,
-                  size: 34,
+                symbol: (c) => _Simge(
+                  pose.locked == false ? 'kilit_acik' : 'kilit',
                   color: c,
                 ),
                 label: switch (pose.locked) {
@@ -164,7 +160,8 @@ class ControlPanel extends ConsumerWidget {
               ),
               _ControlButton(
                 key: const Key('control_trunk'),
-                symbol: (c) => CarSideSymbol(open: pose.trunkOpen, color: c),
+                symbol: (c) => _Simge('bagaj', color: c, size: 52),
+                idleColor: Colors.white,
                 label: pose.trunkOpen ? 'Bagaj açık' : 'Bagaj kapalı',
                 active: pose.trunkOpen,
                 activeColor: _amber,
@@ -173,13 +170,14 @@ class ControlPanel extends ConsumerWidget {
               ),
               _ControlButton(
                 key: const Key('control_climate'),
-                symbol: (c) => FanSymbol(on: climate.on, color: c),
+                symbol: (c) => _Simge('fan', color: c),
+                filled: true,
                 label: climate.on
                     ? 'Klima açık · ${climate.target.round()}°'
                     : 'Klima ${climate.target.round()}°',
                 faded: climate.reported == null && climate.requested == null,
                 active: climate.on,
-                activeColor: _cyan,
+                activeColor: _mavi,
                 busy: climate.sending,
                 onTap: () => context.push(AppRoutes.climate),
                 onLongPress: climate.sending
@@ -253,7 +251,22 @@ class ControlPanel extends ConsumerWidget {
 }
 
 const _amber = Color(0xFFFF8A00);
-const _cyan = Color(0xFF00BCE8);
+const _mavi = Color(0xFF4696FF);
+
+class _Simge extends StatelessWidget {
+  const _Simge(this.name, {required this.color, this.size = 40});
+
+  final String name;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ImageIcon(
+    AssetImage('assets/cars/simge_$name.png'),
+    size: size,
+    color: color,
+  );
+}
 
 class _ControlButton extends StatefulWidget {
   const _ControlButton({
@@ -266,7 +279,15 @@ class _ControlButton extends StatefulWidget {
     required this.onLongPress,
     this.onTap,
     this.faded = false,
+    this.filled = false,
+    this.idleColor = _mavi,
   });
+
+  /// Açıkken daire tamamen renkle dolar (klima).
+  final bool filled;
+
+  /// Kapalıyken sembol rengi.
+  final Color idleColor;
 
   final Widget Function(Color color) symbol;
   final String label;
@@ -292,7 +313,11 @@ class _ControlButtonState extends State<_ControlButton> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = widget;
-    final fg = w.active ? Colors.white : t.label;
+    final ring = w.active ? w.activeColor : _mavi;
+    final solid = w.active && w.filled;
+    final fg = solid
+        ? Colors.white
+        : (w.active ? w.activeColor : w.idleColor);
     return Expanded(
       child: Semantics(
         button: true,
@@ -323,28 +348,14 @@ class _ControlButtonState extends State<_ControlButton> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: w.active
-                            ? [
-                                Color.lerp(w.activeColor, Colors.black, .35)!,
-                                w.activeColor,
-                              ]
-                            : const [Color(0xFF0D1830), Color(0xFF16233F)],
-                      ),
-                      border: Border.all(
-                        width: 2,
-                        color: w.active
-                            ? Color.lerp(w.activeColor, Colors.white, .35)!
-                            : t.buttonStroke,
-                      ),
-                      boxShadow: w.active
-                          ? [
-                              BoxShadow(
-                                color: w.activeColor.withValues(alpha: .65),
-                                blurRadius: 18,
-                              ),
-                            ]
-                          : null,
+                      color: solid ? ring : const Color(0xFF091630),
+                      border: Border.all(width: 2.5, color: ring),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ring.withValues(alpha: w.active ? .7 : .45),
+                          blurRadius: w.active ? 20 : 12,
+                        ),
+                      ],
                     ),
                     child: w.busy
                         ? CupertinoActivityIndicator(radius: 13, color: fg)
@@ -352,12 +363,14 @@ class _ControlButtonState extends State<_ControlButton> {
                   ),
                 ),
                 const SizedBox(height: 9),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    w.label,
-                    maxLines: 1,
-                    style: t.quickLabel.copyWith(fontSize: 14, color: t.label),
+                Text(
+                  w.label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: t.quickLabel.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: t.label,
                   ),
                 ),
               ],

@@ -55,6 +55,9 @@ class CarPoseNotifier extends StateNotifier<CarPose> {
   void reset() => state = const CarPose();
 }
 
+/// Araç sayfası her yenilendiğinde artar; araç uzaktan yeniden gelir.
+final carArrivalProvider = StateProvider<int>((ref) => 0);
+
 final carPoseProvider = StateNotifierProvider<CarPoseNotifier, CarPose>(
   (ref) => CarPoseNotifier(),
 );

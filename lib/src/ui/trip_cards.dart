@@ -13,7 +13,7 @@ import '../widgets/glass_card.dart';
 import 'ui_providers.dart';
 import 'ui_utils.dart';
 
-const _turquoise = Color(0xFF16BFC4);
+const _turquoise = Color(0xFF4696FF); // uygulamanın mavisi
 
 /// Sunucudaki `lastTripInfo` altındaki bütün yolculuk özetleri (ad → özet).
 final tripPagesProvider = FutureProvider.autoDispose<Map<String, TripInfo>>((
@@ -60,38 +60,26 @@ Color tempColor(double celsius) {
   return stops.last.$2;
 }
 
-/// İki kare kutu: 12V akü ve toplam mesafe.
+/// 12V akü kutusu (yarım genişlik).
 class StatBoxes extends StatelessWidget {
   const StatBoxes({super.key, required this.summary});
 
   final VehicleSummary? summary;
 
   @override
-  Widget build(BuildContext context) {
-    final odometer = summary?.odometer;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _StatBox(
-              icon: CupertinoIcons.battery_full,
-              label: '12V Akü\nSeviyesi',
-              value: fmtPercent(summary?.lowVoltagePercent),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _StatBox(
-              icon: CupertinoIcons.speedometer,
-              label: 'Toplam\nMesafe',
-              value: odometer == null ? '—' : fmtOdometer(odometer),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: _StatBox(
+          icon: CupertinoIcons.battery_full,
+          label: '12V Akü Seviyesi',
+          value: fmtPercent(summary?.lowVoltagePercent),
+        ),
       ),
-    );
-  }
+      const SizedBox(width: 12),
+      const Expanded(child: SizedBox.shrink()),
+    ],
+  );
 }
 
 class _StatBox extends StatelessWidget {
@@ -109,17 +97,23 @@ class _StatBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return GlassCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(12),
+      child: Row(
         children: [
-          Icon(icon, size: 28, color: _turquoise),
-          const SizedBox(height: 10),
-          Text(label, style: t.body.copyWith(fontSize: 16)),
-          const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value, style: t.rowTitle.copyWith(fontSize: 20)),
+          Icon(icon, size: 26, color: _turquoise),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: t.rowSub),
+                ),
+                const SizedBox(height: 4),
+                Text(value, style: t.rowTitle.copyWith(fontSize: 18)),
+              ],
+            ),
           ),
         ],
       ),

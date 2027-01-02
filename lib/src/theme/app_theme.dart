@@ -141,7 +141,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     label2: const Color.fromRGBO(235, 235, 245, .62),
     label3: const Color.fromRGBO(235, 235, 245, .32),
     card: const Color.fromRGBO(13, 23, 45, .86),
-    cardStroke: const Color.fromRGBO(120, 165, 240, .20),
+    cardStroke: const Color.fromRGBO(60, 120, 220, .75),
     separator: const Color.fromRGBO(120, 165, 240, .18),
     button: const Color.fromRGBO(20, 33, 60, .80),
     buttonStroke: const Color.fromRGBO(130, 175, 250, .22),

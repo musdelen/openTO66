@@ -23,7 +23,15 @@ class CarStage extends StatefulWidget {
     this.charging = false,
     this.height,
     this.bleed = 0,
+    this.arrival,
+    this.side = false,
   });
+
+  /// Verilirse araç uzaktan gelir; değer her değiştiğinde baştan oynar.
+  final int? arrival;
+
+  /// Gri SUV için de yandan görseli kullan (ayarlar).
+  final bool side;
 
   final CarModel model;
   final CarColorSpec color;
@@ -55,8 +63,10 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
   late final _flash = _controller(1100)..value = 1;
   late final _flow = _controller(1900);
 
-  /// Sahneye giriş: araç kayarak gelir, farlar iki kez yanar; 1 → bitti.
-  late final _enter = _controller(1800)..value = 1;
+  /// Sahneye geliş: araç uzaktan sürerek gelir, farlar yanar; 1 → bitti.
+  late final _enter = _controller(_totalMs)..value = 1;
+  static const _driveMs = 4200;
+  static const _totalMs = 4920;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
@@ -70,9 +80,11 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
   bool _reduce = false;
   bool _started = false;
 
-  /// Fotoğrafı olan tek seçim: gri SUV. Diğerleri çizimle gösterilir.
-  bool get _hasPhoto =>
-      widget.model == CarModel.suv && widget.color.id == 'gri';
+  /// SUV fotoğrafla, Sedan çizimle gösterilir.
+  bool get _hasPhoto => widget.model == CarModel.suv;
+
+  /// Gri SUV önden çapraz fotoğrafla, diğerleri yandan görselle.
+  bool get _front => widget.color.id == 'gri' && !widget.side;
 
   AnimationController _controller(int ms) => AnimationController(
     vsync: this,
@@ -95,7 +107,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     _sync(animate: _started && !_reduce);
     if (_reduce) {
       _enter.value = 1;
-    } else if (!_started && _hasPhoto) {
+    } else if (!_started && _hasPhoto && widget.arrival != null) {
       _enter.forward(from: 0);
     }
     _started = true;
@@ -110,7 +122,9 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     }
     if (!_reduce &&
         _hasPhoto &&
-        (oldWidget.color.id != widget.color.id ||
+        widget.arrival != null &&
+        (oldWidget.arrival != widget.arrival ||
+            oldWidget.color.id != widget.color.id ||
             oldWidget.model != widget.model)) {
       _enter.forward(from: 0);
     }
@@ -154,35 +168,156 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
     if (widget.charging) 'şarj oluyor',
   ].join(', ');
 
+  /// Varıştan sonra geçen süreye göre far parlaklığı (yanıp söner, açık kalır).
+  static double _lamp(double ms) {
+    if (ms < 250) return 0;
+    if (ms < 410) return 1;
+    if (ms < 570) return 0;
+    if (ms < 630) return .5;
+    return 1;
+  }
+
+  Widget _wheel(
+    String asset,
+    Offset center,
+    double rx,
+    double ry,
+    double tilt,
+    double angle,
+  ) => Positioned(
+    left: center.dx - 50,
+    top: center.dy - 50,
+    width: 100,
+    height: 100,
+    child: Transform.rotate(
+      angle: tilt,
+      child: Transform.scale(
+        scaleX: rx / 50,
+        scaleY: ry / 50,
+        child: Transform.rotate(
+          angle: angle,
+          child: Image.asset(asset, fit: BoxFit.fill),
+        ),
+      ),
+    ),
+  );
+
   Widget _photo(double w, double h, double light, Color accent) {
-    final v = _enter.value;
-    final drive = Curves.easeOutCubic.transform((v / 0.65).clamp(0.0, 1.0));
-    final fade = (v / 0.25).clamp(0.0, 1.0);
-    final blink = v > 0.65 && v < 1
-        ? math.pow(math.sin((v - 0.65) / 0.35 * 2 * math.pi), 2).toDouble()
-        : 0.0;
-    final charge = _charge.value *
+    final ms = _enter.value * _totalMs;
+    final p = (ms / _driveMs).clamp(0.0, 1.0);
+    final e = 1 - math.pow(1 - p, 2.4).toDouble();
+    final lamp = p < 1 ? 0.0 : _lamp(ms - _driveMs);
+    final front = _front;
+    final bob = math.sin(p * 38) * w * .004 * (1 - p);
+    // Burnunun baktığı yöne doğru sürer.
+    final offset = front
+        ? Offset(-(1 - e) * w * .40, -(1 - e) * w * .36 + bob)
+        : Offset(-(1 - e) * w * .70, bob);
+    final scale = front ? .082 + .918 * e : .3 + .7 * e;
+    final charge =
+        _charge.value *
         (widget.charging && !_reduce
             ? 0.6 + 0.4 * math.sin(_flow.value * 2 * math.pi)
             : 1.0);
+
+    Widget photo = Image.asset(
+      front
+          ? carAssetPath(widget.model, widget.color)
+          : 'assets/cars/yan_${widget.color.id}.png',
+      width: 800,
+      height: 424,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+    );
+    if (front) {
+      photo = ColorFiltered(
+        colorFilter: const ColorFilter.matrix(<double>[
+          1.23, 0, 0, 0, -10, //
+          0, 1.23, 0, 0, -10, //
+          0, 0, 1.23, 0, -10, //
+          0, 0, 0, 1, 0, //
+        ]),
+        child: photo,
+      );
+    }
+
     return Opacity(
       key: const Key('car_stage_canvas'),
-      opacity: fade,
+      opacity: (.6 + p / .5).clamp(0.0, 1.0),
       child: Transform.translate(
-        offset: Offset(-(1 - drive) * w * 0.7, 0),
+        offset: offset,
         child: Transform.scale(
-          scale: 0.8 + 0.2 * drive,
+          scale: scale,
           alignment: Alignment.bottomCenter,
           child: CustomPaint(
             size: Size(w, h),
-            painter: _GlowPainter(charge: charge, accent: accent),
-            foregroundPainter: _GlowPainter(light: math.max(blink, light)),
-            child: Image.asset(
-              carAssetPath(widget.model, widget.color),
+            painter: _GlowPainter(
+              halo: true,
+              charge: charge,
+              accent: accent,
+            ),
+            foregroundPainter: _GlowPainter(light: light, side: !front),
+            child: SizedBox(
               width: w,
               height: h,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: 800,
+                  height: 424,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      photo,
+                      if (p < 1 && front) ...[
+                        _wheel(
+                          'assets/cars/jant_gri_1.png',
+                          const Offset(323.4, 320),
+                          32.6,
+                          64.6,
+                          -10 * math.pi / 180,
+                          e * 4 * math.pi,
+                        ),
+                        _wheel(
+                          'assets/cars/jant_gri_2.png',
+                          const Offset(84, 245.1),
+                          15.4,
+                          44,
+                          -10 * math.pi / 180,
+                          e * 4 * math.pi,
+                        ),
+                      ],
+                      if (p < 1 && !front) ...[
+                        for (final x in const [154.0, 656.0])
+                          _wheel(
+                            'assets/cars/jant_yan.png',
+                            Offset(x, 320),
+                            45,
+                            45,
+                            0,
+                            e * 6 * math.pi,
+                          ),
+                      ],
+                      if (front && lamp < 1)
+                        Opacity(
+                          opacity: 1 - lamp,
+                          child: Image.asset(
+                            'assets/cars/suv_gri_far_sonuk.png',
+                          ),
+                        ),
+                      if (lamp > 0)
+                        Opacity(
+                          opacity: lamp,
+                          child: Image.asset(
+                            front
+                                ? 'assets/cars/suv_gri_far_isik.png'
+                                : 'assets/cars/yan_far_isik.png',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -221,7 +356,12 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                             .toDouble()
                       : 0.0;
                   if (_hasPhoto) {
-                    return _photo(w, h, math.max(flash, _light.value), t.green);
+                    return _photo(
+                      w,
+                      h,
+                      math.max(flash, _light.value),
+                      t.blue,
+                    );
                   }
                   return CustomPaint(
                     key: const Key('car_stage_canvas'),
@@ -249,9 +389,18 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
   }
 }
 
-/// Fotoğrafın farlarındaki parıltı ve şarjdayken alttaki yeşil ışık.
+/// Aracın arkasındaki mavi ışık, far parıltısı ve şarjdayken alttaki ışık.
 class _GlowPainter extends CustomPainter {
-  const _GlowPainter({this.light = 0, this.charge = 0, this.accent});
+  const _GlowPainter({
+    this.light = 0,
+    this.charge = 0,
+    this.accent,
+    this.halo = false,
+    this.side = false,
+  });
+
+  final bool halo;
+  final bool side;
 
   final double light;
   final double charge;
@@ -278,6 +427,21 @@ class _GlowPainter extends CustomPainter {
     Offset at(double x, double y) => Offset(size.width * x, size.height * y);
     final w = size.width;
 
+    if (halo) {
+      glow(
+        at(0.5, 0.56),
+        w * 0.48,
+        w * 0.27,
+        const Color.fromRGBO(45, 130, 235, .62),
+      );
+      glow(
+        at(0.5, 0.91),
+        w * 0.52,
+        w * 0.075,
+        const Color.fromRGBO(40, 170, 255, .60),
+      );
+    }
+
     if (charge > 0 && accent != null) {
       glow(
         at(0.5, 0.86),
@@ -288,12 +452,21 @@ class _GlowPainter extends CustomPainter {
     }
     if (light > 0) {
       final c = const Color(0xFFE8F6FF).withValues(alpha: 0.95 * light);
-      glow(at(0.557, 0.474), w * 0.10, w * 0.045, c);
-      glow(at(0.900, 0.453), w * 0.055, w * 0.035, c);
+      if (side) {
+        glow(at(0.928, 0.523), w * 0.06, w * 0.035, c);
+        glow(at(0.949, 0.68), w * 0.035, w * 0.055, c);
+      } else {
+        glow(at(0.557, 0.474), w * 0.10, w * 0.045, c);
+        glow(at(0.900, 0.453), w * 0.055, w * 0.035, c);
+      }
     }
   }
 
   @override
   bool shouldRepaint(_GlowPainter old) =>
-      old.light != light || old.charge != charge || old.accent != accent;
+      old.light != light ||
+      old.charge != charge ||
+      old.accent != accent ||
+      old.halo != halo ||
+      old.side != side;
 }

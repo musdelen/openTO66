@@ -5,6 +5,8 @@
 /// ilgilenilmesi gerektiğinde uyarı satırı olarak görünür.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,9 +21,8 @@ import '../cloud/models.dart';
 import '../router/app_router.dart';
 import '../theme/app_theme.dart';
 import '../widgets/car_stage.dart';
+import '../widgets/glass_card.dart';
 import '../widgets/note_card.dart';
-import '../widgets/segmented_battery_bar.dart';
-import '../widgets/symbol_icons.dart';
 import 'appearance/appearance_providers.dart';
 import 'auto_connect_host.dart';
 import 'car_map_card.dart';
@@ -51,6 +52,7 @@ class _VehicleDetailBody extends ConsumerWidget {
   const _VehicleDetailBody();
 
   Future<void> _refresh(WidgetRef ref) async {
+    ref.read(carArrivalProvider.notifier).state++;
     ref.invalidate(vehicleSummaryProvider);
     ref.invalidate(otaStatusProvider);
     ref.invalidate(climateStatusProvider);
@@ -127,6 +129,7 @@ class _VehicleDetailBody extends ConsumerWidget {
           color: color,
           pose: ref.watch(carPoseProvider),
           charging: charging,
+          arrival: ref.watch(carArrivalProvider),
         ),
 
         // --- Enerji (dokununca Şarj sekmesi) ---
@@ -138,15 +141,10 @@ class _VehicleDetailBody extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _EnergyRow(summary: shown, charging: charging),
-                const SizedBox(height: 10),
-                SegmentedBatteryBar(
-                  percent: shown?.batteryPercent,
-                  charging: charging,
-                ),
-                const SizedBox(height: 8),
+                _EnergyStrip(summary: shown, charging: charging),
                 if (phase == ChargePhase.none &&
                     (s != null || !summaryAsync.hasError)) ...[
+                  const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: _MetaLine(
@@ -188,11 +186,11 @@ class _VehicleDetailBody extends ConsumerWidget {
         ],
 
         const SizedBox(height: 12),
-        TireCard(summary: s),
+        CarMapCard(onRefresh: () => _refresh(ref)),
         const SizedBox(height: 12),
         StatBoxes(summary: shown),
         const SizedBox(height: 12),
-        const CarMapCard(),
+        TireCard(summary: s),
         if (route?.hasRoute ?? false) ...[
           const SizedBox(height: 12),
           InfoTile(
@@ -316,7 +314,7 @@ class _TempLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final v = temp;
-    var style = t.rowTitle.copyWith(fontSize: 18);
+    var style = t.rowTitle.copyWith(fontSize: 16);
     var text = '$label —';
     if (v != null) {
       final fahrenheit = v.unit.contains('F');
@@ -328,9 +326,11 @@ class _TempLine extends StatelessWidget {
   }
 }
 
-/// Şimşek + batarya yüzdesi (sol), rota simgesi + menzil (sağ).
-class _EnergyRow extends StatelessWidget {
-  const _EnergyRow({required this.summary, required this.charging});
+const _mavi = Color(0xFF4696FF);
+
+/// Pil halkası · Menzil · Toplam Km.
+class _EnergyStrip extends StatelessWidget {
+  const _EnergyStrip({required this.summary, required this.charging});
 
   final VehicleSummary? summary;
 
@@ -342,54 +342,147 @@ class _EnergyRow extends StatelessWidget {
     final t = context.tokens;
     final soc = summary?.batteryPercent;
     final range = summary?.range;
-    final big = t.bigPercent.copyWith(fontSize: 42);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
+    final odometer = summary?.odometer;
+    final big = t.rowTitle.copyWith(fontSize: 24, fontWeight: FontWeight.w700);
+    final low = soc != null && soc <= 20 && !charging;
+    final divider = Container(
+      width: 1,
+      height: 54,
+      margin: const EdgeInsets.symmetric(horizontal: 7),
+      color: const Color.fromRGBO(70, 130, 220, .5),
+    );
+
+    Widget column(String icon, String title, Widget value) => Expanded(
+      child: Row(
+        children: [
+          ImageIcon(
+            AssetImage('assets/cars/simge_$icon.png'),
+            size: 24,
+            color: t.label,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.bolt,
-                  key: charging ? const Key('charging_bolt') : null,
-                  size: 40,
-                  color: charging ? t.green : t.label,
-                  semanticLabel: charging ? 'Şarj oluyor' : 'Batarya',
-                ),
-                const SizedBox(width: 4),
-                if (soc == null)
-                  Text('—', style: big)
-                else ...[
-                  Text('%', style: big),
-                  _RollingNumber(value: soc.toDouble(), style: big),
-                ],
+                Text(title, maxLines: 1, style: t.rowSub),
+                const SizedBox(height: 4),
+                FittedBox(fit: BoxFit.scaleDown, child: value),
               ],
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              children: [
-                RouteSymbol(size: 34, color: t.label),
-                const SizedBox(width: 8),
-                if (range == null)
-                  Text('—', style: big)
-                else ...[
-                  _RollingNumber(value: range.value, style: big),
-                  Text(' ${range.unit}', style: big),
+        ],
+      ),
+    );
+
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 82,
+            height: 82,
+            child: CustomPaint(
+              painter: _RingPainter(
+                value: (soc ?? 0) / 100,
+                color: low ? t.orange : _mavi,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (charging)
+                    Icon(
+                      Icons.bolt,
+                      key: const Key('charging_bolt'),
+                      size: 24,
+                      color: _mavi,
+                      semanticLabel: 'Şarj oluyor',
+                    )
+                  else
+                    const ImageIcon(
+                      AssetImage('assets/cars/simge_pil.png'),
+                      size: 26,
+                      color: _mavi,
+                      semanticLabel: 'Batarya',
+                    ),
+                  Text(
+                    soc == null ? '—' : '%$soc',
+                    style: t.rowTitle.copyWith(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+          divider,
+          column(
+            'yol',
+            'Menzil',
+            range == null
+                ? Text('—', style: big)
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      _RollingNumber(value: range.value, style: big),
+                      Text(' ${range.unit}', style: t.rowSub),
+                    ],
+                  ),
+          ),
+          divider,
+          column(
+            'gosterge',
+            'Toplam Km',
+            Text(
+              odometer == null ? '—' : fmtOdometer(odometer),
+              style: big.copyWith(fontSize: 20),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.value, required this.color});
+
+  final double value;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(5);
+    Paint stroke(Color c) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..color = c;
+    final sweep = value.clamp(0.0, 1.0) * 2 * math.pi;
+    canvas.drawArc(
+      rect,
+      0,
+      2 * math.pi,
+      false,
+      stroke(const Color(0xFF223C5F)),
+    );
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      sweep,
+      false,
+      stroke(color.withValues(alpha: .6))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawArc(rect, -math.pi / 2, sweep, false, stroke(color));
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.color != color;
 }
 
 /// Değer değişince eski sayıdan yenisine sayarak geçer (ilk değer anında).
@@ -468,7 +561,7 @@ class _LastDataLine extends StatelessWidget {
     final t = context.tokens;
     final age = now.difference(when);
     final dot = age <= const Duration(minutes: 5)
-        ? t.green
+        ? _mavi
         : age <= const Duration(minutes: 60)
         ? t.orange
         : t.label3;

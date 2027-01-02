@@ -23,7 +23,10 @@ import 'quick_command.dart';
 
 /// Menü sekmesi.
 class AppTab {
-  const AppTab(this.id, this.label, this.icon);
+  const AppTab(this.id, this.label, this.icon, [this.asset]);
+
+  /// Varsa [icon] yerine bu sembol çizilir.
+  final String? asset;
 
   final String id;
   final String label;
@@ -31,11 +34,11 @@ class AppTab {
 }
 
 const appTabs = [
-  AppTab('car', 'Araç', CupertinoIcons.car_detailed),
-  AppTab('charge', 'Şarj', CupertinoIcons.bolt_fill),
-  AppTab('route', 'Rota', CupertinoIcons.location_north_fill),
+  AppTab('car', 'Araç', CupertinoIcons.car_detailed, 'assets/cars/simge_ev.png'),
+  AppTab('charge', 'Şarj', CupertinoIcons.bolt_fill, 'assets/cars/simge_sutun.png'),
+  AppTab('route', 'Rota', CupertinoIcons.location_north_fill, 'assets/cars/simge_igne.png'),
   AppTab('trips', 'Seyahatname', Icons.route),
-  AppTab('more', 'Diğer', CupertinoIcons.square_grid_2x2_fill),
+  AppTab('more', 'Diğer', CupertinoIcons.square_grid_2x2_fill, 'assets/cars/simge_nokta.png'),
 ];
 
 class AppShell extends ConsumerWidget {
@@ -196,7 +199,9 @@ class _TabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final color = selected ? t.blue : t.label2;
+    const active = Color(0xFF4696FF);
+    final color = selected ? active : t.label2;
+    final asset = tab.asset;
     return Semantics(
       button: true,
       selected: selected,
@@ -212,20 +217,14 @@ class _TabItem extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
+                Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 13,
-                    vertical: 4,
+                    vertical: 2,
                   ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? t.blue.withValues(alpha: .14)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(tab.icon, size: 26, color: color),
+                  child: asset == null
+                      ? Icon(tab.icon, size: 26, color: color)
+                      : ImageIcon(AssetImage(asset), size: 26, color: color),
                 ),
                 if (badge != null)
                   Positioned(
@@ -253,6 +252,26 @@ class _TabItem extends StatelessWidget {
                   color: color,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            // Açık sekmenin altındaki ışıklı çizgi.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: selected ? 38 : 0,
+              height: 3,
+              decoration: BoxDecoration(
+                color: const Color(0xFFAACDFF),
+                borderRadius: BorderRadius.circular(2),
+                boxShadow: selected
+                    ? const [
+                        BoxShadow(
+                          color: active,
+                          blurRadius: 10,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
               ),
             ),
           ],

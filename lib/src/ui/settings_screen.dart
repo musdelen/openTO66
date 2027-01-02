@@ -240,7 +240,12 @@ class _AppearanceCard extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: CarStage(model: model, color: color, height: 176, bleed: 0),
+            child: CarStage(
+              model: model,
+              color: color,
+              height: 176,
+              side: true,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),

@@ -1,14 +1,16 @@
-/// Aracın son konumunu sokak haritasında gösteren büyük "Aracımı bul" kartı.
+/// Aracın konumu: küçük sokak haritası, il/ilçe, güncelleme saati ve yenile.
 ///
-/// Harita parçaları OpenStreetMap sunucusundan istenir; konum saklanmaz.
+/// Harita ve il/ilçe adı OpenStreetMap sunucusundan istenir; konum saklanmaz.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
+import '../charging/charge_format.dart';
 import '../cloud/cloud_providers.dart';
 import '../cloud/models.dart';
 import '../theme/app_theme.dart';
@@ -22,8 +24,58 @@ final carPointProvider = FutureProvider.autoDispose<RoutePoint?>((ref) {
   return ref.read(vehicleServiceProvider).fetchLocationPoint(entry);
 });
 
+/// "İl, İlçe". Konum yaklaşık 100 m'ye yuvarlanarak sorulur.
+final carPlaceProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final point = await ref.watch(carPointProvider.future);
+  if (point == null) return null;
+  try {
+    final response = await http
+        .get(
+          Uri.https('nominatim.openstreetmap.org', '/reverse', {
+            'format': 'jsonv2',
+            'lat': point.latitude.toStringAsFixed(3),
+            'lon': point.longitude.toStringAsFixed(3),
+            'zoom': '12',
+            'accept-language': 'tr',
+          }),
+          headers: const {
+            'User-Agent': 'opento66-kisisel (dev.opento66.app)',
+          },
+        )
+        .timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) return null;
+    final body = jsonDecode(utf8.decode(response.bodyBytes));
+    if (body is! Map) return null;
+    final address = body['address'];
+    if (address is! Map) return null;
+    String? first(List<String> keys) {
+      for (final k in keys) {
+        final v = address[k];
+        if (v is String && v.isNotEmpty) return v;
+      }
+      return null;
+    }
+
+    final city = first(['province', 'state', 'city']);
+    final district = first([
+      'town',
+      'county',
+      'city_district',
+      'district',
+      'municipality',
+      'suburb',
+    ]);
+    final parts = [?city, if (district != city) ?district];
+    return parts.isEmpty ? null : parts.join(', ');
+  } on Exception {
+    return null;
+  }
+});
+
 class CarMapCard extends ConsumerWidget {
-  const CarMapCard({super.key});
+  const CarMapCard({super.key, required this.onRefresh});
+
+  final Future<void> Function() onRefresh;
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -40,47 +92,91 @@ class CarMapCard extends ConsumerWidget {
     final t = context.tokens;
     final async = ref.watch(carPointProvider);
     final point = async.valueOrNull;
+    final place = ref.watch(carPlaceProvider).valueOrNull;
+    final summary = ref.watch(vehicleSummaryProvider);
+    final s = summary.valueOrNull;
+    final when = DateTime.tryParse(s?.lastSyncAt ?? '') ?? s?.fetchedAt;
+    const blue = Color(0xFF4696FF);
+
+    final title =
+        place ??
+        (point != null
+            ? 'Aracımı bul'
+            : async.isLoading
+            ? 'Konum alınıyor…'
+            : 'Konum alınamıyor');
 
     return GestureDetector(
       key: const Key('tile_find_car'),
       behavior: HitTestBehavior.opaque,
       onTap: () => _open(context, ref),
       child: GlassCard(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  CupertinoIcons.location_fill,
-                  size: 20,
-                  color: Color(0xFF16BFC4),
-                ),
-                const SizedBox(width: 8),
-                Text('Aracımı bul', style: t.body.copyWith(fontSize: 18)),
-                const Spacer(),
-                Text('Haritada aç', style: t.rowSub),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                height: 120,
+        child: SizedBox(
+          height: 112,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 118,
+                height: 112,
                 child: point == null
-                    ? Center(
-                        child: Text(
-                          async.isLoading
-                              ? 'Konum alınıyor…'
-                              : 'Aracın konumu alınamıyor.',
-                          style: t.rowSub,
+                    ? const Icon(Icons.map_outlined, size: 40, color: blue)
+                    : ClipRect(
+                        child: _StreetMap(
+                          lat: point.latitude,
+                          lon: point.longitude,
                         ),
-                      )
-                    : _StreetMap(lat: point.latitude, lon: point.longitude),
+                      ),
               ),
-            ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const ImageIcon(
+                          AssetImage('assets/cars/simge_igne.png'),
+                          size: 16,
+                          color: blue,
+                        ),
+                        const SizedBox(width: 5),
+                        Text('Konum', style: t.rowSub),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.rowTitle.copyWith(fontSize: 16),
+                    ),
+                    if (when != null) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        'Son güncelleme: ${fmtDayTime(when, now: DateTime.now())}',
+                        maxLines: 2,
+                        style: t.rowSub.copyWith(fontSize: 12),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: IconButton(
+                  key: const Key('location_refresh'),
+                  tooltip: 'Yenile',
+                  onPressed: summary.isLoading ? null : () => onRefresh(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xFF0E2246),
+                    side: const BorderSide(color: Color(0xFF3C6EB4)),
+                  ),
+                  icon: const Icon(Icons.sync, color: blue),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -136,14 +232,15 @@ class _StreetMap extends StatelessWidget {
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
-          // İğnenin ucu tam ortaya gelir.
+          // Araç tam ortada.
           Positioned(
-            left: c.maxWidth / 2 - 22,
-            top: c.maxHeight / 2 - 42,
+            left: c.maxWidth / 2 - 16,
+            top: c.maxHeight / 2 - 16,
             child: const Icon(
-              Icons.location_on,
-              size: 44,
-              color: Color(0xFFE5342B),
+              Icons.navigation,
+              size: 32,
+              color: Color(0xFF2F6BFF),
+              shadows: [Shadow(color: Colors.white, blurRadius: 6)],
             ),
           ),
           const Positioned(
@@ -151,7 +248,7 @@ class _StreetMap extends StatelessWidget {
             bottom: 2,
             child: Text(
               '© OpenStreetMap',
-              style: TextStyle(fontSize: 10, color: Color(0xFF333333)),
+              style: TextStyle(fontSize: 8, color: Color(0xFF333333)),
             ),
           ),
         ],
