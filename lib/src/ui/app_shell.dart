@@ -196,7 +196,10 @@ class _TabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final color = selected ? t.blue : t.label2;
+    final color = selected ? Colors.white : t.label2;
+    final glow = selected
+        ? const [Shadow(color: Color(0xFF78BEFF), blurRadius: 10)]
+        : null;
     return Semantics(
       button: true,
       selected: selected,
@@ -206,56 +209,69 @@ class _TabItem extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+        // Açık sekme: sembol ve yazı birlikte ışıklı, çerçevesiz kutuda.
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected
+                  ? const Color(0xFF1E4896)
+                  : const Color(0x001E4896),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: selected
+                  ? const [BoxShadow(color: Color(0x992D7DFF), blurRadius: 14)]
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? t.blue.withValues(alpha: .14)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(tab.icon, size: 26, color: color),
-                ),
-                if (badge != null)
-                  Positioned(
-                    right: 7,
-                    top: 1,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: badge,
-                        shape: BoxShape.circle,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 13),
+                      child: Icon(
+                        tab.icon,
+                        size: 26,
+                        color: color,
+                        shadows: glow,
                       ),
                     ),
+                    if (badge != null)
+                      Positioned(
+                        right: 7,
+                        top: 1,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: badge,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tab.label,
+                    maxLines: 1,
+                    style: t.quickLabel.copyWith(
+                      fontSize: 14,
+                      color: color,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      shadows: glow,
+                    ),
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 3),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                tab.label,
-                maxLines: 1,
-                style: t.quickLabel.copyWith(
-                  fontSize: 14,
-                  color: color,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
