@@ -60,7 +60,7 @@ Color tempColor(double celsius) {
   return stops.last.$2;
 }
 
-/// 12V akü kutusu (yarım genişlik).
+/// İki kutu: 12V akü ve toplam km.
 class StatBoxes extends StatelessWidget {
   const StatBoxes({super.key, required this.summary});
 
@@ -71,13 +71,29 @@ class StatBoxes extends StatelessWidget {
     children: [
       Expanded(
         child: _StatBox(
-          icon: CupertinoIcons.battery_full,
+          icon: const Icon(
+            CupertinoIcons.battery_full,
+            size: 26,
+            color: _turquoise,
+          ),
           label: '12V Akü Seviyesi',
           value: fmtPercent(summary?.lowVoltagePercent),
         ),
       ),
       const SizedBox(width: 12),
-      const Expanded(child: SizedBox.shrink()),
+      Expanded(
+        child: _StatBox(
+          icon: const ImageIcon(
+            AssetImage('assets/cars/simge_gosterge.png'),
+            size: 26,
+            color: _turquoise,
+          ),
+          label: 'Toplam Km',
+          value: summary?.odometer == null
+              ? '—'
+              : fmtOdometer(summary!.odometer!),
+        ),
+      ),
     ],
   );
 }
@@ -89,7 +105,7 @@ class _StatBox extends StatelessWidget {
     required this.value,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final String value;
 
@@ -100,7 +116,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Icon(icon, size: 26, color: _turquoise),
+          icon,
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -111,7 +127,10 @@ class _StatBox extends StatelessWidget {
                   child: Text(label, maxLines: 1, style: t.rowSub),
                 ),
                 const SizedBox(height: 4),
-                Text(value, style: t.rowTitle.copyWith(fontSize: 18)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(value, style: t.rowTitle.copyWith(fontSize: 18)),
+                ),
               ],
             ),
           ),

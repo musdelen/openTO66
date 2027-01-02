@@ -138,12 +138,12 @@ class ControlPanel extends ConsumerWidget {
                   pose.locked == false ? 'kilit_acik' : 'kilit',
                   color: c,
                 ),
-                label: switch (pose.locked) {
+                label: switch (connected ? pose.locked : null) {
                   true => 'Kilitli',
                   false => 'Kilit açık',
                   null => 'Kilit',
                 },
-                faded: pose.locked == null,
+                faded: !connected || pose.locked == null,
                 active: pose.locked == false,
                 activeColor: _amber,
                 busy:
@@ -161,7 +161,12 @@ class ControlPanel extends ConsumerWidget {
               _ControlButton(
                 key: const Key('control_trunk'),
                 symbol: (c) => _Simge('bagaj', color: c, size: 52),
-                label: pose.trunkOpen ? 'Bagaj açık' : 'Bagaj kapalı',
+                label: !connected
+                    ? 'Bagaj'
+                    : pose.trunkOpen
+                    ? 'Bagaj açık'
+                    : 'Bagaj kapalı',
+                faded: !connected,
                 active: pose.trunkOpen,
                 activeColor: _amber,
                 busy: quick.running(trunk),

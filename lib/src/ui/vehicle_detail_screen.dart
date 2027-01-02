@@ -328,7 +328,7 @@ class _TempLine extends StatelessWidget {
 
 const _mavi = Color(0xFF4696FF);
 
-/// Pil halkası · Menzil · Toplam Km.
+/// Pil halkası · Menzil.
 class _EnergyStrip extends StatelessWidget {
   const _EnergyStrip({required this.summary, required this.charging});
 
@@ -342,7 +342,6 @@ class _EnergyStrip extends StatelessWidget {
     final t = context.tokens;
     final soc = summary?.batteryPercent;
     final range = summary?.range;
-    final odometer = summary?.odometer;
     final big = t.rowTitle.copyWith(fontSize: 24, fontWeight: FontWeight.w700);
     final low = soc != null && soc <= 20 && !charging;
     final divider = Container(
@@ -431,15 +430,6 @@ class _EnergyStrip extends StatelessWidget {
                       Text(' ${range.unit}', style: t.rowSub),
                     ],
                   ),
-          ),
-          divider,
-          column(
-            'gosterge',
-            'Toplam Km',
-            Text(
-              odometer == null ? '—' : fmtOdometer(odometer),
-              style: big.copyWith(fontSize: 20),
-            ),
           ),
         ],
       ),
