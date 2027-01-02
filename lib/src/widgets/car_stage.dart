@@ -65,8 +65,8 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
 
   /// Sahneye geliş: araç uzaktan sürerek gelir, farlar yanar; 1 → bitti.
   late final _enter = _controller(_totalMs)..value = 1;
-  static const _driveMs = 4200;
-  static const _totalMs = 4920;
+  static const _driveMs = 2000;
+  static const _totalMs = 2720;
   late final Listenable _all = Listenable.merge([
     _doors,
     _trunk,
@@ -251,11 +251,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
           alignment: Alignment.bottomCenter,
           child: CustomPaint(
             size: Size(w, h),
-            painter: _GlowPainter(
-              halo: true,
-              charge: charge,
-              accent: accent,
-            ),
+            painter: _GlowPainter(halo: true, charge: charge, accent: accent),
             foregroundPainter: _GlowPainter(light: light, side: !front),
             child: SizedBox(
               width: w,
@@ -356,12 +352,7 @@ class CarStageState extends State<CarStage> with TickerProviderStateMixin {
                             .toDouble()
                       : 0.0;
                   if (_hasPhoto) {
-                    return _photo(
-                      w,
-                      h,
-                      math.max(flash, _light.value),
-                      t.blue,
-                    );
+                    return _photo(w, h, math.max(flash, _light.value), t.blue);
                   }
                   return CustomPaint(
                     key: const Key('car_stage_canvas'),
@@ -417,9 +408,8 @@ class _GlowPainter extends CustomPainter {
         Offset.zero,
         rx,
         Paint()
-          ..shader = RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ).createShader(rect),
+          ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
+              .createShader(rect),
       );
       canvas.restore();
     }

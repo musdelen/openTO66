@@ -5,8 +5,6 @@
 /// ilgilenilmesi gerektiğinde uyarı satırı olarak görünür.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -328,7 +326,7 @@ class _TempLine extends StatelessWidget {
 
 const _mavi = Color(0xFF4696FF);
 
-/// Pil halkası · Menzil.
+/// Batarya yüzdesi ve menzil, altında çizgili çubuk.
 class _EnergyStrip extends StatelessWidget {
   const _EnergyStrip({required this.summary, required this.charging});
 
@@ -343,93 +341,73 @@ class _EnergyStrip extends StatelessWidget {
     final soc = summary?.batteryPercent;
     final range = summary?.range;
     final big = t.rowTitle.copyWith(fontSize: 24, fontWeight: FontWeight.w700);
+    final caption = t.rowSub.copyWith(fontSize: 13, letterSpacing: .5);
     final low = soc != null && soc <= 20 && !charging;
-    final divider = Container(
-      width: 1,
-      height: 54,
-      margin: const EdgeInsets.symmetric(horizontal: 7),
-      color: const Color.fromRGBO(70, 130, 220, .5),
-    );
 
-    Widget column(String icon, String title, Widget value) => Expanded(
-      child: Row(
-        children: [
-          ImageIcon(
-            AssetImage('assets/cars/simge_$icon.png'),
-            size: 24,
-            color: t.label,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(title, maxLines: 1, style: t.rowSub),
-                const SizedBox(height: 4),
-                FittedBox(fit: BoxFit.scaleDown, child: value),
-              ],
-            ),
-          ),
-        ],
-      ),
+    Widget pair(String title, Widget value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(title, style: caption),
+        const SizedBox(width: 6),
+        value,
+      ],
     );
 
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 82,
-            height: 82,
-            child: CustomPaint(
-              painter: _RingPainter(
-                value: (soc ?? 0) / 100,
-                color: low ? t.orange : _mavi,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+          // Dar ekranda veya büyük yazıda alt satıra geçer.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  pair(
+                    'BATARYA',
+                    Text(soc == null ? '—' : '%$soc', style: big),
+                  ),
                   if (charging)
-                    Icon(
+                    const Icon(
                       Icons.bolt,
-                      key: const Key('charging_bolt'),
+                      key: Key('charging_bolt'),
                       size: 24,
                       color: _mavi,
                       semanticLabel: 'Şarj oluyor',
-                    )
-                  else
-                    const ImageIcon(
-                      AssetImage('assets/cars/simge_pil.png'),
-                      size: 26,
-                      color: _mavi,
-                      semanticLabel: 'Batarya',
                     ),
-                  Text(
-                    soc == null ? '—' : '%$soc',
-                    style: t.rowTitle.copyWith(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                 ],
               ),
-            ),
+              pair(
+                'MENZİL',
+                range == null
+                    ? Text('—', style: big)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          _RollingNumber(value: range.value, style: big),
+                          Text(' ${range.unit}', style: big),
+                        ],
+                      ),
+              ),
+            ],
           ),
-          divider,
-          column(
-            'yol',
-            'Menzil',
-            range == null
-                ? Text('—', style: big)
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      _RollingNumber(value: range.value, style: big),
-                      Text(' ${range.unit}', style: t.rowSub),
-                    ],
-                  ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 26,
+            child: CustomPaint(
+              painter: _StripedBarPainter(
+                value: (soc ?? 0) / 100,
+                color: low ? t.orange : const Color(0xFF3070D7),
+              ),
+            ),
           ),
         ],
       ),
@@ -437,41 +415,44 @@ class _EnergyStrip extends StatelessWidget {
   }
 }
 
-class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.value, required this.color});
+/// Beş bölmeli, dolu kısmı ince çizgili batarya çubuğu.
+class _StripedBarPainter extends CustomPainter {
+  const _StripedBarPainter({required this.value, required this.color});
 
   final double value;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(5);
-    Paint stroke(Color c) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round
-      ..color = c;
-    final sweep = value.clamp(0.0, 1.0) * 2 * math.pi;
-    canvas.drawArc(
-      rect,
-      0,
-      2 * math.pi,
-      false,
-      stroke(const Color(0xFF223C5F)),
+    const radius = Radius.circular(3);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, radius),
+      Paint()..color = const Color(0xFF263656),
     );
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      stroke(color.withValues(alpha: .6))
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    final divider = Paint()
+      ..color = const Color(0xFF7891BE)
+      ..strokeWidth = 1.2;
+    for (var i = 1; i < 5; i++) {
+      final x = size.width * i / 5;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), divider);
+    }
+    final width = (size.width - 4) * value.clamp(0.0, 1.0);
+    if (width <= 0) return;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(2, 2, width, size.height - 4),
+        radius,
+      ),
+      Paint()..color = color,
     );
-    canvas.drawArc(rect, -math.pi / 2, sweep, false, stroke(color));
+    final stripe = Paint()..color = Color.lerp(color, Colors.white, .35)!;
+    for (var x = 5.0; x + 1.5 < width; x += 4) {
+      canvas.drawRect(Rect.fromLTWH(x, 4, 1.5, size.height - 8), stripe);
+    }
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) =>
+  bool shouldRepaint(_StripedBarPainter old) =>
       old.value != value || old.color != color;
 }
 

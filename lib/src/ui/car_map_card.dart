@@ -1,4 +1,4 @@
-/// Aracın konumu: küçük sokak haritası, il/ilçe, güncelleme saati ve yenile.
+/// Aracın konumu: sokak haritası, üzerinde ilçe adı ve yenile düğmesi.
 ///
 /// Harita ve il/ilçe adı OpenStreetMap sunucusundan istenir; konum saklanmaz.
 library;
@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-import '../charging/charge_format.dart';
 import '../cloud/cloud_providers.dart';
 import '../cloud/models.dart';
 import '../theme/app_theme.dart';
@@ -38,9 +37,7 @@ final carPlaceProvider = FutureProvider.autoDispose<String?>((ref) async {
             'zoom': '12',
             'accept-language': 'tr',
           }),
-          headers: const {
-            'User-Agent': 'opento66-kisisel (dev.opento66.app)',
-          },
+          headers: const {'User-Agent': 'opento66-kisisel (dev.opento66.app)'},
         )
         .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) return null;
@@ -94,12 +91,11 @@ class CarMapCard extends ConsumerWidget {
     final point = async.valueOrNull;
     final place = ref.watch(carPlaceProvider).valueOrNull;
     final summary = ref.watch(vehicleSummaryProvider);
-    final s = summary.valueOrNull;
-    final when = DateTime.tryParse(s?.lastSyncAt ?? '') ?? s?.fetchedAt;
     const blue = Color(0xFF4696FF);
 
+    // Yalnızca ilçe adı (yoksa il).
     final title =
-        place ??
+        place?.split(', ').last ??
         (point != null
             ? 'Aracımı bul'
             : async.isLoading
@@ -113,11 +109,10 @@ class CarMapCard extends ConsumerWidget {
       child: GlassCard(
         child: SizedBox(
           height: 112,
-          child: Row(
+          width: double.infinity,
+          child: Stack(
             children: [
-              SizedBox(
-                width: 118,
-                height: 112,
+              Positioned.fill(
                 child: point == null
                     ? const Icon(Icons.map_outlined, size: 40, color: blue)
                     : ClipRect(
@@ -127,52 +122,56 @@ class CarMapCard extends ConsumerWidget {
                         ),
                       ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              // Yazı haritanın üstünde okunsun diye sol üst gölge.
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.center,
+                      colors: [Color(0xE6071026), Color(0x00071026)],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 12,
+                top: 10,
+                right: 70,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        const ImageIcon(
-                          AssetImage('assets/cars/simge_igne.png'),
-                          size: 16,
-                          color: blue,
-                        ),
-                        const SizedBox(width: 5),
-                        Text('Konum', style: t.rowSub),
-                      ],
+                    const ImageIcon(
+                      AssetImage('assets/cars/simge_igne.png'),
+                      size: 15,
+                      color: blue,
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.rowTitle.copyWith(fontSize: 16),
-                    ),
-                    if (when != null) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        'Son güncelleme: ${fmtDayTime(when, now: DateTime.now())}',
-                        maxLines: 2,
-                        style: t.rowSub.copyWith(fontSize: 12),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.rowTitle.copyWith(fontSize: 16),
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: IconButton(
-                  key: const Key('location_refresh'),
-                  tooltip: 'Yenile',
-                  onPressed: summary.isLoading ? null : () => onRefresh(),
-                  style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFF0E2246),
-                    side: const BorderSide(color: Color(0xFF3C6EB4)),
+              Positioned(
+                right: 10,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: IconButton(
+                    key: const Key('location_refresh'),
+                    tooltip: 'Yenile',
+                    onPressed: summary.isLoading ? null : () => onRefresh(),
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFF0E2246),
+                      side: const BorderSide(color: Color(0xFF3C6EB4)),
+                    ),
+                    icon: const Icon(Icons.sync, color: blue),
                   ),
-                  icon: const Icon(Icons.sync, color: blue),
                 ),
               ),
             ],
