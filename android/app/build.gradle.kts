@@ -35,6 +35,13 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // CI'da sabit anahtar: her derleme aynı imzayı taşır, üstüne güncellenir.
+        getByName("debug") {
+            System.getenv("OPENTO66_KEYSTORE")?.let { storeFile = file(it) }
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

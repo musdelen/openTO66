@@ -18,12 +18,20 @@ jobs:
           DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
         run: |
           test -n "$DEBUG_KEYSTORE" || { echo "DEBUG_KEYSTORE adlı secret eksik"; exit 1; }
-          dir="${ANDROID_USER_HOME:-$HOME/.android}"
-          mkdir -p "$dir"
-          echo "$DEBUG_KEYSTORE" | base64 -d > "$dir/debug.keystore"
-          keytool -list -keystore "$dir/debug.keystore" -storepass android | grep -i sha
+          key="$RUNNER_TEMP/opento66.keystore"
+          echo "$DEBUG_KEYSTORE" | base64 -d > "$key"
+          keytool -list -keystore "$key" -storepass android | grep -i sha
+          echo "OPENTO66_KEYSTORE=$key" >> "$GITHUB_ENV"
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
+      - name: APK imzasını doğrula
+        run: |
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          want=$(keytool -exportcert -keystore "$OPENTO66_KEYSTORE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          got=$("$signer" verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "beklenen=$want"
+          echo "apk=$got"
+          test "$want" = "$got"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
